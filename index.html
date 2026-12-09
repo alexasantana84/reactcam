@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="theme-color" content="#121316">
+<meta name="theme-color" content="#0b0c0f">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>ReactCam</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=Anton&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&family=Anton&display=swap" rel="stylesheet">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23121316'/%3E%3Crect x='14' y='14' width='72' height='34' rx='8' fill='%23ff3b30'/%3E%3Ccircle cx='50' cy='68' r='14' fill='%23eeece6'/%3E%3C/svg%3E">
 <style>
-:root{--bg:#121316;--panel:#1b1d22;--field:#24272e;--line:#2e323b;--fg:#eeece6;--muted:#959ba6;--accent:#ff3b30;--tally:#ff3b30;--ok:#5fd18b;
---display:"Bricolage Grotesque",system-ui,sans-serif;--body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;color-scheme:dark}
+:root{--bg:#0b0c0f;--panel:#15171c;--field:#1f2228;--line:#2a2e36;--fg:#f3f2ee;--muted:#8f96a3;--ease:cubic-bezier(.2,.8,.2,1);--accent:#ff3b30;--tally:#ff3b30;--ok:#5fd18b;
+--display:"Figtree",system-ui,sans-serif;--body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overscroll-behavior:none}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 var(--body);-webkit-text-size-adjust:100%}
@@ -162,9 +162,59 @@ a.btn.disabled{pointer-events:none;opacity:.45}
 .danger{color:#ff8a82}.danger.confirm{background:var(--accent);color:#fff;border-color:var(--accent)}
 @media (min-width:900px) and (orientation:landscape){.app{display:grid;grid-template-columns:1fr 400px;grid-template-rows:1fr auto auto auto;column-gap:16px}
 .stageWrap{grid-column:1;grid-row:1/3}.vbar{grid-column:1;grid-row:3}.drawer{grid-column:2;grid-row:1;max-height:none}.tabs{grid-column:2;grid-row:2}.dock{grid-column:1/-1;grid-row:4}}
+/* ---- acabamento premium ---- */
+.ico{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+button,.btn{transition:transform .12s var(--ease),background-color .18s,border-color .18s,color .18s;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:active,.btn:active{transform:scale(.96);filter:none}
+.primary{box-shadow:0 6px 18px -8px rgba(255,59,48,.7)}
+.stage{border-radius:18px;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 18px 40px -18px #000}
+.tabs{background:rgba(21,23,28,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;padding:5px;margin-top:8px}
+.tabs button{position:relative;padding:7px 0 6px;font-weight:600;transition:color .2s,background-color .2s}
+.tabs button .i{display:grid;place-items:center;height:24px}
+.tabs button[aria-selected=true]{color:#fff;background:rgba(255,59,48,.14)}
+.tabs button[aria-selected=true]::after{content:"";position:absolute;bottom:2px;left:50%;width:16px;height:3px;margin-left:-8px;border-radius:2px;background:var(--accent)}
+.dock .side .i{background:var(--panel);transition:transform .12s var(--ease)}
+.dock .side:active .i{transform:scale(.92)}
+.recbtn{box-shadow:0 0 0 6px rgba(255,255,255,.06);transition:transform .15s var(--ease)}
+.recbtn:active{transform:scale(.94)}
+.recbtn.on{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(255,59,48,.18)}}
+.drawer{max-height:42dvh;background:rgba(21,23,28,.96);border-radius:20px;box-shadow:0 -10px 30px -20px #000;animation:up .26s var(--ease)}
+@keyframes up{from{transform:translateY(14px);opacity:0}}
+.drawer>header{padding:12px 12px 6px 18px}.drawer h2{font-weight:800;letter-spacing:-.01em}
+.drawer>header button{border-radius:99px;padding:7px 14px;font-weight:600}
+.seg{border-radius:13px;background:var(--bg);padding:3px;gap:3px;border-color:var(--line)}
+.seg button{border-radius:10px;transition:background-color .2s,color .2s}
+.seg button[aria-pressed=true]{background:var(--field);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 2px 8px -2px #000}
+.toast{bottom:54px;border-radius:99px;padding:7px 14px;font-size:13px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transform:translate(-50%,6px);transition:opacity .25s,transform .25s var(--ease);max-width:calc(100% - 90px)}
+.toast.show{transform:translate(-50%,0)}
+.vq button,.pipq{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);background:rgba(0,0,0,.45);font-weight:600}
+.app.dOpen .vq,.app.dOpen .pipq,.app.dOpen .toast{display:none}
+.vbar button{border-radius:12px}.vbar #play{width:52px}
+.tools button{border-radius:12px}.tools button span{display:grid;place-items:center;height:24px}
+.tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible}.tools button{min-width:0;padding-inline:2px}.edBar .tc{white-space:nowrap;font-size:12px}
+.tools button[aria-pressed=true]{border-color:var(--accent);background:rgba(255,59,48,.14)}
+input[type=range]{accent-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-midia" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></symbol>
+<symbol id="i-texto" viewBox="0 0 24 24"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></symbol>
+<symbol id="i-figuras" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/></symbol>
+<symbol id="i-tela" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2.5"/><rect x="8.5" y="12" width="7" height="6" rx="1.2"/></symbol>
+<symbol id="i-audio" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+<symbol id="i-videos" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4v5M16 4v5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-flip" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/></symbol>
+<symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5 20 18M8 15.5 20 6"/></symbol>
+<symbol id="i-del" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+<symbol id="i-sil" viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2M21 12h0"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+<symbol id="i-cap" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 13h4M13 13h4M7 16h7"/></symbol>
+</defs></svg>
 <div class="app">
   <div id="stageWrap" class="stageWrap">
     <div id="stage" class="stage">
@@ -188,7 +238,7 @@ a.btn.disabled{pointer-events:none;opacity:.45}
     <header><h2 id="drawerTitle">Ajustes</h2><button id="drawerClose">Pronto</button></header>
     <div class="panes">
       <div class="pane" data-pane="midia">
-        <div class="brand"><div class="logo">🎬</div><div><b>ReactCam</b><span class="hint">O que você reage em cima, você embaixo.</span></div></div>
+        <div class="brand"><div class="logo">🎬</div><div><b>ReactCam</b><span class="hint">Grave reações em tela dividida, destaque ou figurinha.</span></div></div>
         <div class="row"><label class="btn primary grow">Escolher vídeo ou foto<input id="file" type="file" accept="video/*,image/*" hidden></label><button id="camBtn">Ligar câmera</button></div>
         <p id="imgHint" class="hint" hidden>Foto carregada: ela fica parada na tela, é só reagir. Arraste e use a pinça para enquadrar.</p>
         <p id="status" class="status"></p>
@@ -218,7 +268,7 @@ a.btn.disabled{pointer-events:none;opacity:.45}
 
       <div class="pane" data-pane="tela" hidden>
         <p class="label">Modo da tela</p>
-        <div class="seg seg4"><button id="modeSplit">◐ Dividida</button><button id="modeDest">⭐ Destaque</button><button id="modeFig">🧍 Figurinha</button><button id="modeFull">▣ Tela cheia</button></div>
+        <div class="seg seg4"><button id="modeSplit">Dividida</button><button id="modeDest">Destaque</button><button id="modeFig">Figurinha</button><button id="modeFull">Tela cheia</button></div>
         <div id="splitBox" class="sub">
         <p class="label">Quem fica em cima</p>
         <div class="seg"><button id="ordVid">🎬 Vídeo em cima</button><button id="ordCam">🙂 Você em cima</button></div>
@@ -293,19 +343,19 @@ a.btn.disabled{pointer-events:none;opacity:.45}
   </section>
 
   <nav class="tabs">
-    <button data-tab="midia" aria-selected="false"><span class="i">🎬</span>Mídia</button>
-    <button data-tab="texto" aria-selected="false"><span class="i">🔤</span>Texto</button>
-    <button data-tab="figuras" aria-selected="false"><span class="i">😀</span>Figuras</button>
-    <button data-tab="tela" aria-selected="false"><span class="i">◐</span>Tela</button>
-    <button data-tab="audio" aria-selected="false"><span class="i">🔊</span>Áudio</button>
-    <button data-tab="camera" aria-selected="false"><span class="i">📷</span>Câmera</button>
-    <button data-tab="videos" aria-selected="false"><span class="i">🎞</span>Vídeos</button>
+    <button data-tab="midia" aria-selected="false"><span class="i"><svg class="ico" aria-hidden="true"><use href="#i-midia"/></svg></span>Mídia</button>
+    <button data-tab="texto" aria-selected="false"><span class="i"><svg class="ico" aria-hidden="true"><use href="#i-texto"/></svg></span>Texto</button>
+    <button data-tab="figuras" aria-selected="false"><span class="i"><svg class="ico" aria-hidden="true"><use href="#i-figuras"/></svg></span>Figuras</button>
+    <button data-tab="tela" aria-selected="false"><span class="i"><svg class="ico" aria-hidden="true"><use href="#i-tela"/></svg></span>Tela</button>
+    <button data-tab="audio" aria-selected="false"><span class="i"><svg class="ico" aria-hidden="true"><use href="#i-audio"/></svg></span>Áudio</button>
+    <button data-tab="camera" aria-selected="false"><span class="i"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg></span>Câmera</button>
+    <button data-tab="videos" aria-selected="false"><span class="i"><svg class="ico" aria-hidden="true"><use href="#i-videos"/></svg></span>Vídeos</button>
   </nav>
 
   <div class="dock">
-    <label class="side"><span class="i">＋</span>Vídeo/foto<input id="file2" type="file" accept="video/*,image/*" hidden></label>
+    <label class="side"><span class="i"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></span>Vídeo/foto<input id="file2" type="file" accept="video/*,image/*" hidden></label>
     <div><button id="recBtn" class="recbtn off" aria-label="Gravar"><span class="dot"></span></button><div id="recLabel" class="recLabel">Ligar câmera</div></div>
-    <button id="flipBtn" class="side"><span class="i">⟲</span>Virar</button>
+    <button id="flipBtn" class="side"><span class="i"><svg class="ico" aria-hidden="true"><use href="#i-flip"/></svg></span>Virar</button>
   </div>
 </div>
 
@@ -316,19 +366,19 @@ a.btn.disabled{pointer-events:none;opacity:.45}
     <div class="edBar"><button id="edUndo" class="ic" aria-label="Desfazer" disabled>↶</button><span class="tc"><b id="tCurE">0:00.0</b> / <span id="tTotE">0:00.0</span></span><button id="edPlay" class="ic play" aria-label="Play">▶</button><span class="tc r" id="edZoomTip">pinça = zoom</span></div>
     <div id="tl" class="tl"><div id="tlIn" class="tlIn"><div id="tlRuler" class="ruler"></div><div id="tlClips" class="clips"></div><div id="tlCaps" class="capsRow"></div></div><div class="needle"></div></div>
     <div class="tools">
-      <button id="edSplit"><span>✂️</span>Dividir</button>
-      <button id="edDel"><span>🗑</span>Apagar</button>
-      <button id="edSil" data-p="sil"><span>🤫</span>Silêncios</button>
-      <button id="edVoz" data-p="voz"><span>🎙</span>Voz</button>
-      <button id="edCap" data-p="cap"><span>💬</span>Legendas</button>
+      <button id="edSplit"><span><svg class="ico" aria-hidden="true"><use href="#i-cut"/></svg></span>Dividir</button>
+      <button id="edDel"><span><svg class="ico" aria-hidden="true"><use href="#i-del"/></svg></span>Apagar</button>
+      <button id="edSil" data-p="sil"><span><svg class="ico" aria-hidden="true"><use href="#i-sil"/></svg></span>Silêncios</button>
+      <button id="edVoz" data-p="voz"><span><svg class="ico" aria-hidden="true"><use href="#i-mic"/></svg></span>Voz</button>
+      <button id="edCap" data-p="cap"><span><svg class="ico" aria-hidden="true"><use href="#i-cap"/></svg></span>Legendas</button>
     </div>
     <div id="edProg" class="progress" hidden><b id="edProgBar"></b><span id="edProgTxt">…</span></div>
     <div id="edPanel" class="edPanel" hidden>
       <div data-ep="sil" hidden>
-        <div class="row"><button id="silBtn" class="grow">🤫 Tirar os silêncios</button><select id="silLvl" aria-label="Quanto cortar"><option value="leve">Corte leve</option><option value="medio">Corte médio</option><option value="forte">Corte forte</option></select></div>
         <button id="smartBtn" class="primary">✨ Corte inteligente (igual ao Edits)</button>
         <label class="check"><input id="smRep" type="checkbox" checked> Tirar também repetições e frases que comecei de novo</label>
         <p class="hint">Escuta o vídeo e corta pausas, respiros e repetições, deixando só a última versão da frase. O nível de corte (leve/médio/forte) vale aqui também. Já deixa a legenda pronta.</p>
+        <div class="row"><button id="silBtn" class="grow">🤫 Tirar os silêncios</button><select id="silLvl" aria-label="Quanto cortar"><option value="leve">Corte leve</option><option value="medio">Corte médio</option><option value="forte">Corte forte</option></select></div>
         <label class="check" id="silAuto"><input id="autoSil" type="checkbox"> Tirar meus silêncios sozinho quando eu parar de gravar</label>
         <p class="hint">Os cortes aparecem na linha do tempo. Dá para desfazer (↶) ou puxar as bordas de cada trecho.</p>
       </div>
@@ -355,7 +405,7 @@ a.btn.disabled{pointer-events:none;opacity:.45}
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id),$$=s=>[...document.querySelectorAll(s)];
-const cv=$('out'),g=cv.getContext('2d'),band=document.createElement('canvas'),bg=band.getContext('2d');
+const cv=$('out'),g=cv.getContext('2d',{alpha:false}),band=document.createElement('canvas'),bg=band.getContext('2d');
 const vid=$('vid'),cam=$('cam'),edVid=$('edVid');
 let W=cv.width,H=cv.height;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),c01=v=>clamp(v,0,1);
@@ -632,7 +682,7 @@ function volumes(){if(!ac){vid.volume=S.monVol/100;return}vid.volume=1;gMon.gain
 /* ---------- câmera ---------- */
 let stream,toastT;
 function status(msg,err){$('status').textContent=msg;$('status').classList.toggle('err',!!err);const t=$('toast');t.textContent=msg;t.classList.toggle('err',!!err);t.classList.add('show');
-  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),err?6000:3200)}
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),err?5000:2200)}
 async function startCamera(){audio();
   if(!navigator.mediaDevices?.getUserMedia){status('Este navegador não libera a câmera aqui. Abra no Chrome ou Safari.',true);return}
   stream?.getTracks().forEach(t=>t.stop());
@@ -1131,10 +1181,10 @@ document.addEventListener('keydown',e=>{const t=e.target,tag=t.tagName;
 
 /* ---------- abas e gaveta ---------- */
 const TITLES={midia:'Mídia',texto:'Texto na tela',figuras:'Figurinhas e emojis',tela:'Divisão e enquadramento',audio:'Áudio',camera:'Câmera e qualidade',videos:'Suas gravações'};
-function openTab(k){const d=$('drawer');if(!d.hidden&&d.dataset.tab===k)return closeDrawer();d.hidden=false;d.dataset.tab=k;$('drawerTitle').textContent=TITLES[k];
+function openTab(k){const d=$('drawer');if(!d.hidden&&d.dataset.tab===k)return closeDrawer();d.hidden=false;document.querySelector('.app').classList.add('dOpen');d.dataset.tab=k;$('drawerTitle').textContent=TITLES[k];
   $$('.pane[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==k);sync();$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===k));
   if(k==='texto')linkAll();if(k==='camera')camInfo();document.querySelector('.panes').scrollTop=0}
-function closeDrawer(){$('drawer').hidden=true;$$('.tabs button').forEach(b=>b.setAttribute('aria-selected','false'))}
+function closeDrawer(){$('drawer').hidden=true;document.querySelector('.app').classList.remove('dOpen');$$('.tabs button').forEach(b=>b.setAttribute('aria-selected','false'))}
 $$('.tabs button').forEach(b=>b.onclick=()=>openTab(b.dataset.tab));$('drawerClose').onclick=closeDrawer;
 $('flipBtn').onclick=()=>{if(isRec()){status('Pare a gravação para virar a câmera.',true);return}
   S.camId='';S.facing=S.facing==='user'?'environment':'user';S.mirror=S.facing==='user';sync();save();
@@ -1146,7 +1196,7 @@ function camInfo(){const st=stream?.getVideoTracks()[0]?.getSettings?.()||{};if(
   const heavy=fps&&fps<24;$('camInfo').innerHTML=`<b>Câmera:</b> ${cam.videoWidth}×${cam.videoHeight}${st.frameRate?' · '+Math.round(st.frameRate)+' fps':''}<br><b>Prévia:</b> ${fps} fps${heavy?' · está pesado, tente 720p':' · fluida'}<br><b>Vídeo final:</b> ${W}×${H}`;
   $('camInfo').style.color=heavy?'#ffb1aa':''}
 let wl;async function awake(on){try{if(on&&navigator.wakeLock)wl=await navigator.wakeLock.request('screen');else if(!on&&wl){await wl.release();wl=null}}catch(e){}}
-let lastDraw=0;function loop(now){const rc=isRec();vaSync(now);gateTick(now);if(now-lastDraw>=31){lastDraw=now;try{draw(now)}catch(e){console.error(e)}}
+let lastDraw=0;function loop(now){const rc=isRec();vaSync(now);gateTick(now);if(now-lastDraw>=31&&(!document.hidden||rc)){lastDraw=now;try{draw(now)}catch(e){console.error(e)}}
   if(an){an.getByteTimeDomainData(abuf);let pk=0,sq=0;for(const v of abuf){const d=v-128;pk=Math.max(pk,Math.abs(d));sq+=d*d}$('meter').style.width=Math.min(100,pk/128*160)+'%';
     if(lvRec&&isRec()){lvRec.t.push(Math.round(now-lvRec.t0)/1000);lvRec.v.push(Math.round(Math.sqrt(sq/abuf.length)*10)/10)}}
 
