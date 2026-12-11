@@ -310,7 +310,7 @@ input[type=range]{accent-color:var(--accent)}
 
       <div class="pane" data-pane="audio" hidden>
         <div class="seg"><button id="modeFone">Com fone</button><button id="modeSem">Sem fone</button></div>
-        <label class="ctl">Volume que você ouve<span id="monVolV" class="val">80%</span><input id="monVol" type="range" min="0" max="100" step="1"></label>
+        <label class="ctl">Volume que você ouve<span id="monVolV" class="val">20%</span><input id="monVol" type="range" min="0" max="100" step="1"></label>
         <label class="ctl">Volume do vídeo na gravação<span id="recVidVolV" class="val">90%</span><input id="recVidVol" type="range" min="0" max="100" step="1"></label>
         <label class="ctl">Volume da sua voz<span id="micVolV" class="val">100%</span><input id="micVol" type="range" min="0" max="200" step="1"></label>
         <div class="meter"><b id="meter"></b></div>
@@ -454,7 +454,7 @@ const PRESETS=[P('Impacto','Anton','#ffffff','#000000',16,true,'none','pop'),P('
 
 /* ---------- estado salvo ---------- */
 const DEF={layout:'split',keyMode:'ia',fTol:60,fSize:60,fBorder:8,fShadow:true,fx:.5,fy:1,split:58,feather:14,facing:'user',swap:false,wm:true,wmSize:100,ns:'media',camQ:'1080',vZoom:100,cZoom:100,vX:0,vY:0,cX:0,cY:0,mirror:true,
- monVol:80,recVidVol:90,micVol:100,duck:true,duckLvl:'medio',fullMain:'cam',pauseRosto:true,pipOn:true,pipX:.72,pipY:.36,pipW:42,pipShape:'round',pipBorder:true,pipAR:'auto',dest:false,smRep:true,stickers:[],autoSil:false,silLvl:'medio',mode:'fone',camId:'',micId:'',res:'1080',fmt:'9:16',cat:'todas',
+ monVol:20,recVidVol:90,micVol:100,duck:true,duckLvl:'medio',fullMain:'cam',pauseRosto:true,pipOn:true,pipX:.72,pipY:.36,pipW:42,pipShape:'round',pipBorder:true,pipAR:'auto',dest:false,smRep:true,stickers:[],autoSil:false,silLvl:'medio',mode:'sem',camId:'',micId:'',res:'1080',fmt:'9:16',cat:'todas',
  L:{on:true,text:'VOCÊ NÃO VAI\nACREDITAR NISSO 😳',font:'Anton',size:11,fill:'#ffffff',stroke:'#000000',strokeW:16,shadow:true,box:'none',boxColor:'#ff2d2d',upper:true,anim:'pop',loop:true,speed:100,hold:4,x:.5,y:.13}};
 /* cada nível ajusta a cadeia inteira: passa-alta, presença, passa-baixa (chiado), gate e compressor */
 const NS={desligada:{ns:false,agc:false,hp:10,gate:0,floor:1,lp:18000,pres:0,mud:0,comp:-14,ratio:2,mk:1.25,min:.6,hold:380,hint:'Som cru do microfone, sem filtro nenhum. Bom em lugar bem silencioso.'},
@@ -465,6 +465,14 @@ const KEY='reactcam-v1';let stored={};try{stored=JSON.parse(localStorage.getItem
 const S={...DEF,...stored,L:{...DEF.L,...(stored.L||{})}};if(!S.nsV2){S.nsV2=1;S.ns='media'}if(!FW[S.L.font])S.L.font='Anton';
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},200)};
 const nsCfg=()=>NS[S.ns]||NS.leve;
+/* anti-eco (migração única): o padrão antigo era Com fone com o volume que você ouve em 80%.
+   Gravando sem fone, o alto-falante vazava no microfone e o vídeo era gravado duas vezes
+   (limpo + vazado atrasado = eco). Quem estava nesse padrão cai para Sem fone/baixinho uma
+   vez; quem usa fone de verdade é só tocar em Com fone, que a escolha fica salva. */
+if(!S.echoV1){S.echoV1=1;if(S.mode==='fone'){S.mode='sem';S.monVol=Math.min(S.monVol??20,20)}save()}
+/* sem fone, o volume que você ouve tem teto de 35%: alto o bastante para acompanhar de
+   perto, baixo o bastante para não vazar no microfone. O vídeo na gravação não muda. */
+const monEff=()=>S.mode==='sem'?Math.min(S.monVol,35):S.monVol;
 /* ducking: quando você fala, o vídeo original cai para esta fração do volume ajustado
    (não zera, para o contexto continuar audível ao fundo) e volta quando você para */
 const DUCK={leve:.35,medio:.2,forte:.12};
@@ -679,7 +687,7 @@ function lettering(c,now){
   c.restore()}
 
 /* ---------- áudio: o que você ouve é separado do que é gravado ---------- */
-let ac,hp,gate,anPre,pbuf,fbuf,lpF,presF,mudF,compN,mkN,vSrc,gMon,gRecVid,gMic,dest,micSrc,an,abuf,edSrc,edMon,edDest,edGain;
+let ac,hp,gate,anPre,pbuf,fbuf,lpF,presF,mudF,compN,mkN,vSrc,gMon,gRecVid,gMic,dest,micSrc,an,abuf,anRef,rbuf,edSrc,edMon,edDest,edGain;
 function audio(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();dest=ac.createMediaStreamDestination();
   gMon=ac.createGain();gRecVid=ac.createGain();gMic=ac.createGain();hp=ac.createBiquadFilter();hp.type='highpass';hp.Q.value=.7;
   /* voz limpa: tira o abafado, dá presença, corta o chiado, fecha o fundo entre as falas
@@ -691,6 +699,7 @@ function audio(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)(
   anPre=ac.createAnalyser();anPre.fftSize=1024;pbuf=new Float32Array(1024);fbuf=new Uint8Array(anPre.frequencyBinCount);
   hp.connect(mud);mud.connect(pres);pres.connect(lp);lp.connect(anPre);lp.connect(dl);dl.connect(gate);gate.connect(comp);comp.connect(mk);mk.connect(lim);lim.connect(gMic);
   an=ac.createAnalyser();an.fftSize=512;abuf=new Uint8Array(512);
+  anRef=ac.createAnalyser();anRef.fftSize=1024;rbuf=new Float32Array(1024);gMon.connect(anRef);
   gMon.connect(ac.destination);gRecVid.connect(dest);gMic.connect(dest);gMic.connect(an);
   volumes()}
   if(ac.state==='suspended')ac.resume()}
@@ -713,14 +722,14 @@ function vaSync(now){if(!vBS||vid.paused||now-vSync<1000)return;vSync=now;if(Mat
 let nf=1,gOpen=true,gHold=0;
 /* ducking reaproveita a detecção de voz do gate: duckF é a fração atual do volume do
    vídeo (1 = volume cheio ajustado nos sliders, menor = abaixado enquanto você fala) */
-let duckOn=false,duckF=1,duckLast=0;
+let duckOn=false,duckF=1,duckLast=0,refHold=0,refT=0;
 function duckApply(tc){if(!ac)return;const t=ac.currentTime;
-  gMon.gain.setTargetAtTime(S.monVol/100*duckF,t,tc);gRecVid.gain.setTargetAtTime(S.recVidVol/100*duckF,t,tc)}
+  gMon.gain.setTargetAtTime(monEff()/100*duckF,t,tc);gRecVid.gain.setTargetAtTime(S.recVidVol/100*duckF,t,tc)}
 function gateTick(now){if(!anPre)return;const c0=nsCfg(),t=ac.currentTime;
   /* com a redução de ruído desligada o gate fica aberto, mas a detecção continua rodando
      com os limiares do nível Médio, para o ducking funcionar do mesmo jeito */
   const c=c0.gate?c0:{gate:2.4,min:.6,hold:380,floor:1};
-  if(!c0.gate&&!gOpen){gOpen=true;gate.gain.setTargetAtTime(1,t,.01)}
+  if(!c0.gate&&!gOpen&&!(refHold>2)){gOpen=true;gate.gain.setTargetAtTime(1,t,.01)}
   let sq=0,pk=0;const N=pbuf.length;
   if(anPre.getFloatTimeDomainData){anPre.getFloatTimeDomainData(pbuf);for(const v of pbuf){sq+=v*v*16384;const a=Math.abs(v)*128;if(a>pk)pk=a}}
   else{const u=new Uint8Array(N);anPre.getByteTimeDomainData(u);for(const v of u){const d=v-128;sq+=d*d;if(Math.abs(d)>pk)pk=Math.abs(d)}}
@@ -730,26 +739,38 @@ function gateTick(now){if(!anPre)return;const c0=nsCfg(),t=ac.currentTime;
   let voice=1;if(anPre.getByteFrequencyData&&fbuf){anPre.getByteFrequencyData(fbuf);const bin=ac.sampleRate/anPre.fftSize;let vb=0,tb=0;
     for(let i=1;i<fbuf.length;i++){const e=fbuf[i]*fbuf[i];tb+=e;const f=i*bin;if(f>=300&&f<=3400)vb+=e}
     voice=tb>0?vb/tb:1}
-  const open=Math.max(nf*c.gate,c.min||.6),close=open*.62;
-  const talk=(r>open&&(voice>.32||r>open*1.9))||(pk>open*3.2&&voice>.25);
+  const open=Math.max(nf*c.gate,c.min||.6);
+  /* ANTI-ECO: o som do vídeo já entra limpo e direto na gravação (gRecVid). Se o microfone
+     também captar esse som saindo do alto-falante, ele entra de novo atrasado e vira eco.
+     Então medimos a referência (o que sai para você ouvir, gMon) e o microfone só abre se
+     estiver bem acima do vazamento esperado dela: sua voz de perto passa, o vazamento não.
+     refHold segura o nível da referência por ~320 ms (o eco medido no iPhone atrasa ~160 ms), porque o vazamento chega atrasado.
+     Com fone o vazamento é quase zero, então a exigência ali é menor. */
+  let refR=0;if(anRef&&anRef.getFloatTimeDomainData){anRef.getFloatTimeDomainData(rbuf);let rs=0;for(const v of rbuf)rs+=v*v*16384;refR=Math.sqrt(rs/rbuf.length)}
+  const dt=refT?Math.min(100,now-refT):16;refT=now;refHold=Math.max(refR,refHold*Math.exp(-dt/320));
+  const echoGuard=refHold>2,effOpen=Math.max(open,refHold*(S.mode==='sem'?.85:.4)),effClose=effOpen*.62;
+  const talk=(r>effOpen&&(voice>.32||r>effOpen*1.9))||(pk>effOpen*3.2&&voice>.25);
   /* o piso de ruído só aprende no silêncio; durante a fala fica congelado, para o limiar
      não subir no meio da frase e começar a cortar a voz */
   if(r<nf)nf+=(r-nf)*.25;else if(!talk&&r<open)nf+=(r-nf)*.012;nf=clamp(nf,.12,14);
-  if(talk||(gOpen&&r>close)){if(talk)gHold=now;if(!gOpen){gOpen=true;gate.gain.setTargetAtTime(1,t,.008)}}
-  else if(c0.gate&&gOpen&&now-gHold>(c.hold||380)){gOpen=false;gate.gain.setTargetAtTime(c.floor,t,.13)}
+  if(talk||(gOpen&&r>effClose)){if(talk)gHold=now;if(!gOpen){gOpen=true;gate.gain.setTargetAtTime(1,t,.008)}}
+  else if((c0.gate||echoGuard)&&gOpen&&now-gHold>(echoGuard?170:(c.hold||380))){gOpen=false;
+    /* com o vídeo falando e você calado, o microfone fecha quase todo (3%): quem carrega o
+       som do vídeo na gravação é a via limpa, não o vazamento do alto-falante */
+    gate.gain.setTargetAtTime(echoGuard?Math.min(c.floor,.03):c.floor,t,echoGuard?.05:.13)}
   /* ducking: abaixa rápido e sem clique (~120 ms), espera 450 ms depois que você para
      (para não bombear entre uma palavra e outra) e volta suave (~450 ms) ao volume ajustado.
-     Sem fone, o som do vídeo vaza no microfone e pode parecer fala, então ali exige voz
-     bem mais forte que o vazamento — senão o próprio vídeo dispararia a abaixada */
-  const duckTalk=S.mode==='sem'?(r>open*1.8&&voice>.4):talk;
+     O vazamento do vídeo no microfone não dispara a abaixada, porque o anti-eco acima já
+     só deixa passar como fala o que estiver acima do vazamento esperado */
+  const duckTalk=talk;
   if(S.duck!==false&&duckTalk){duckLast=now;
     if(!duckOn){duckOn=true;duckF=DUCK[S.duckLvl]||DUCK.medio;duckApply(.04)}}
   else if(duckOn&&(S.duck===false||now-duckLast>450)){duckOn=false;duckF=1;duckApply(.15)}}
-function volumes(){if(!ac){vid.volume=S.monVol/100;return}vid.volume=1;
+function volumes(){if(!ac){vid.volume=monEff()/100;return}vid.volume=1;
   /* os sliders mandam no volume cheio; o ducking só multiplica por duckF por cima deles,
      então mexer no slider com o vídeo abaixado continua proporcional e volta exato ao soltar */
   const t=ac.currentTime;gMon.gain.cancelScheduledValues(t);gRecVid.gain.cancelScheduledValues(t);
-  gMon.gain.setTargetAtTime(S.monVol/100*duckF,t,.03);gRecVid.gain.setTargetAtTime(S.recVidVol/100*duckF,t,.03);
+  gMon.gain.setTargetAtTime(monEff()/100*duckF,t,.03);gRecVid.gain.setTargetAtTime(S.recVidVol/100*duckF,t,.03);
   gMic.gain.value=S.micVol/100;
   const c=nsCfg();hp.frequency.value=c.hp;
   if(lpF){lpF.frequency.value=c.lp;presF.gain.value=c.pres;mudF.gain.value=c.mud;compN.threshold.value=c.comp;compN.ratio.value=c.ratio;mkN.gain.value=c.mk}}
@@ -762,9 +783,11 @@ async function startCamera(){audio();
   if(!navigator.mediaDevices?.getUserMedia){status('Este navegador não libera a câmera aqui. Abra no Chrome ou Safari.',true);return}
   stream?.getTracks().forEach(t=>t.stop());
   const q=IOS?[1280,720]:({'720':[1280,720],'1080':[1920,1080],'4k':[3840,2160]}[S.camQ]||[1920,1080]),sz={width:{ideal:q[0]},height:{ideal:q[1]},frameRate:{ideal:30}},n=nsCfg();
-  /* com fone não precisa cancelar eco (ele só distorce a voz); ganho automático desligado sempre,
+  /* cancelamento de eco do celular SEMPRE ligado: é ele que conhece o som que sai do
+     alto-falante e tira esse vazamento do microfone (antes só ligava no Sem fone, e quem
+     gravava sem fone no modo Com fone ficava com o eco). Ganho automático desligado sempre,
      porque ele sobe o volume no silêncio e traz o ruído de fundo junto — quem nivela é o compressor */
-  const aud={deviceId:S.micId?{exact:S.micId}:undefined,echoCancellation:S.mode==='sem',noiseSuppression:n.ns,autoGainControl:false,channelCount:{ideal:1},sampleRate:{ideal:48000}};
+  const aud={deviceId:S.micId?{exact:S.micId}:undefined,echoCancellation:true,noiseSuppression:n.ns||S.mode==='sem',autoGainControl:false,channelCount:{ideal:1},sampleRate:{ideal:48000}};
   const tries=[{video:S.camId?{deviceId:{exact:S.camId},...sz}:{facingMode:S.facing,...sz},audio:aud},{video:true,audio:aud},{video:true,audio:true},{video:true,audio:false}];
   let err=null;stream=null;
   for(const c of tries){try{stream=await navigator.mediaDevices.getUserMedia(c);break}catch(e){err=e;if(e.name==='NotAllowedError'||e.name==='SecurityError')break}}
@@ -837,7 +860,7 @@ function sync(){
   for(const id in LCK)$(id).checked=!!S.L[LCK[id]];
   $('mirror').checked=S.mirror;$('wmOn').checked=S.wm!==false;$('fmt').value=S.fmt;$('res').value=S.res;$('camQ').value=S.camQ;
   $('modeFone').setAttribute('aria-pressed',S.mode==='fone');$('silAuto').hidden=S.mode!=='fone';$('modeSem').setAttribute('aria-pressed',S.mode==='sem');
-  $('audioHint').textContent=S.mode==='sem'?'Sem fone: deixe o volume que você ouve baixo para não vazar no microfone. O vídeo continua alto na gravação.':'O áudio do vídeo entra limpo na gravação, separado do que sai no seu fone.';
+  $('audioHint').textContent=S.mode==='sem'?'Sem fone (anti-eco ligado): o som que você ouve fica baixinho, no máximo 35%, e o microfone fecha quando só o vídeo está falando — assim o vídeo não é gravado duas vezes e não dá eco. Na gravação ele continua alto e limpo. Vai usar fone? Toque em Com fone.':'Com fone: o áudio do vídeo entra limpo na gravação, separado do que sai no seu fone. Está sem fone? Toque em Sem fone para não dar eco.';
   $('ordVid').setAttribute('aria-pressed',!S.swap);$('ordCam').setAttribute('aria-pressed',!!S.swap);
   if(!NS[S.ns])S.ns='leve';$$('#nsSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ns===S.ns));
   $('duckOn').checked=S.duck!==false;if(!DUCK[S.duckLvl])S.duckLvl='medio';
