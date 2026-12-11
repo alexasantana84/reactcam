@@ -267,7 +267,7 @@ input[type=range]{accent-color:var(--accent)}
         <p class="label">Marca d'água</p>
         <label class="check"><input id="wmOn" type="checkbox"> Mostrar minha foto, nome e @ no vídeo</label>
         <label class="ctl">Tamanho da marca<span id="wmSizeV" class="val">100%</span><input id="wmSize" type="range" min="60" max="140" step="5"></label>
-        <p class="hint">Fica no canto inferior esquerdo, sem cobrir o texto do topo nem o seu rosto, e já sai gravada no vídeo.</p>
+        <p class="hint">Fica em destaque, centralizada onde você aparece: você embaixo, ela embaixo; você em cima, ela em cima — sem cobrir seu rosto, e já sai gravada no vídeo.</p>
       </div>
 
       <div class="pane" data-pane="tela" hidden>
@@ -573,15 +573,28 @@ function drawFull(now){
 /* ---------- marca d'água do Alex: foto redonda com anel + nome + @ (estilo Instagram) ---------- */
 const wmImg=new Image();wmImg.src='data:image/jpeg;base64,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';
 function drawWatermark(c){if(!S.wm)return;const k=Math.min(W,H)/1080*(S.wmSize||100)/100;
-  const av=96*k,pad=18*k,gap=20*k,name='Alex Santana',handle='@alexsantana_oficial';
+  const av=118*k,pad=20*k,gap=22*k,name='Alex Santana',handle='@alexsantana_oficial';
   c.save();c.textAlign='left';c.textBaseline='middle';
-  c.font=`700 ${42*k}px Figtree, system-ui, sans-serif`;const nw=c.measureText(name).width;
-  c.font=`400 ${34*k}px Figtree, system-ui, sans-serif`;const hw=c.measureText(handle).width;
-  const bw=pad*2+av+gap+Math.max(nw,hw),bh=av+pad*1.4;
-  /* canto inferior esquerdo, acima da faixa que o Instagram cobre com legenda e botões */
-  const x=34*k,y=H-Math.max(H*.12,150*k)-bh;
-  c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=18*k;c.shadowOffsetY=6*k;
-  c.fillStyle='rgba(0,0,0,.42)';rrect(c,x,y,bw,bh,bh/2);c.fill();
+  c.font=`700 ${50*k}px Figtree, system-ui, sans-serif`;const nw=c.measureText(name).width;
+  c.font=`700 ${40*k}px Figtree, system-ui, sans-serif`;const hw=c.measureText(handle).width;
+  const bw=Math.min(W-48*k,pad*2+av+gap+Math.max(nw,hw)),bh=av+pad*1.4;
+  /* EM DESTAQUE, ONDE O ALEX ESTÁ: centralizada na parte da tela em que ele aparece,
+     sempre na faixa do peito/tronco para não cobrir o rosto.
+     Você embaixo (ou tela cheia/rosto pausado): embaixo, acima da faixa que o Instagram
+     cobre com legenda e botões. Você em cima (tela dividida invertida): logo abaixo da
+     divisão, colada nele — acima da divisão cobriria a boca/queixo quando ele grava de
+     perto. Janela por cima (PiP): colada embaixo da janelinha dele. */
+  const rostoCheio=typeof rostoOn!=='undefined'&&rostoOn&&S.pauseRosto&&mediaType==='video';
+  let x=(W-bw)/2,y=H-Math.max(H*.13,165*k)-bh;
+  if(!rostoCheio&&S.layout==='split'&&S.swap)y=topPct()/100*H+22*k;
+  else if(!rostoCheio&&S.layout==='full'&&S.fullMain==='vid'&&S.pipOn&&pipBox){
+    x=clamp(pipBox.x+pipBox.w/2-bw/2,24*k,W-bw-24*k);
+    y=pipBox.y+pipBox.h+18*k;if(y+bh>H-24*k)y=pipBox.y-bh-18*k;y=clamp(y,24*k,H-bh-24*k)}
+  y=clamp(y,24*k,H-bh-24*k);
+  c.shadowColor='rgba(0,0,0,.45)';c.shadowBlur=20*k;c.shadowOffsetY=7*k;
+  c.fillStyle='rgba(0,0,0,.58)';rrect(c,x,y,bw,bh,bh/2);c.fill();
+  c.shadowColor='transparent';c.shadowBlur=0;c.shadowOffsetY=0;
+  c.strokeStyle='rgba(255,255,255,.38)';c.lineWidth=Math.max(1.5,2.5*k);rrect(c,x,y,bw,bh,bh/2);c.stroke();
   c.shadowColor='transparent';c.shadowBlur=0;c.shadowOffsetY=0;
   const cx=x+pad+av/2,cy=y+bh/2;
   const ring=c.createLinearGradient(cx-av/2,cy+av/2,cx+av/2,cy-av/2);
@@ -593,8 +606,8 @@ function drawWatermark(c){if(!S.wm)return;const k=Math.min(W,H)/1080*(S.wmSize||
     c.font=`700 ${36*k}px Figtree, system-ui, sans-serif`;c.fillText('AS',cx,cy)}
   c.restore();
   const tx=x+pad+av+gap;c.shadowColor='rgba(0,0,0,.65)';c.shadowBlur=6*k;c.shadowOffsetY=2*k;
-  c.fillStyle='#ffffff';c.font=`700 ${42*k}px Figtree, system-ui, sans-serif`;c.fillText(name,tx,cy-24*k);
-  c.fillStyle='#c9ccd3';c.font=`400 ${34*k}px Figtree, system-ui, sans-serif`;c.fillText(handle,tx,cy+26*k);
+  c.fillStyle='#ffffff';c.font=`700 ${50*k}px Figtree, system-ui, sans-serif`;c.fillText(name,tx,cy-28*k);
+  c.fillStyle='#ffc800';c.font=`700 ${40*k}px Figtree, system-ui, sans-serif`;c.fillText(handle,tx,cy+30*k);
   c.restore()}
 const EMOJI='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 function drawStickers(c){stBoxes=[];(S.stickers||[]).forEach((s,i)=>{const p=s.s*W,x=s.x*W,y=s.y*H;c.save();c.textAlign='center';c.textBaseline='middle';
