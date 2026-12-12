@@ -20,7 +20,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 var(--body);-w
 .app{height:100dvh;display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) 0 max(10px,env(safe-area-inset-left,0px))}
 .stageWrap{flex:1;min-height:120px;display:flex;align-items:center;justify-content:center;position:relative}
 .stage{position:relative;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 0 0 1px var(--line);touch-action:none}
-.stage canvas{display:block;width:100%;height:100%;position:relative;z-index:1}
+.stage canvas{display:block;width:100%;height:100%;position:relative;z-index:1;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .srcvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .guide,.rec,.toast{z-index:2}
 .guide{position:absolute;left:0;right:0;pointer-events:none;border-top:1px dashed var(--accent);border-bottom:1px dashed var(--accent);background:repeating-linear-gradient(135deg,rgba(255,59,48,.14) 0 8px,transparent 8px 16px);opacity:0;transition:opacity .4s}
@@ -948,25 +948,30 @@ function syncFonts(){let n=0;$$('#chips button').forEach(b=>b.setAttribute('aria
   $('fontCount').textContent=`${n} fontes`}
 
 /* ---------- arrastar e pinça na prévia ---------- */
-const pts=new Map();let tgt=null,pinch0=0,z0=100,zT,stI=-1,lastTap={i:-1,t:0},lastTapW=0;
+const pts=new Map();let tgt=null,pinch0=0,z0=100,zT,stI=-1,lastTap={i:-1,t:0},wmTapT=0,wmDown=null;
 const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}};
 const onText=p=>textBox&&p.x>=textBox.x&&p.x<=textBox.x+textBox.w&&p.y>=textBox.y&&p.y<=textBox.y+textBox.h;
 const inB=(b,p)=>b&&p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;
-const which=p=>{if(S.wm&&inB(wmBox,p))return'w';for(let k=stBoxes.length-1;k>=0;k--)if(inB(stBoxes[k],p)){stI=stBoxes[k].i;return's'}
+const onWm=p=>S.wm&&wmBox&&p.x>=wmBox.x-34&&p.x<=wmBox.x+wmBox.w+34&&p.y>=wmBox.y-30&&p.y<=wmBox.y+wmBox.h+30;
+const which=p=>{if(onWm(p))return'w';for(let k=stBoxes.length-1;k>=0;k--)if(inB(stBoxes[k],p)){stI=stBoxes[k].i;return's'}
   if(onText(p))return'L';if(S.layout==='full')return inB(pipBox,p)?'p':S.fullMain==='vid'?'v':'c';return which0(p)};
 const which0=p=>S.layout==='fig'?(figBox&&p.x>=figBox.x&&p.x<=figBox.x+figBox.w&&p.y>=figBox.y&&p.y<=figBox.y+figBox.h?'f':'v'):((p.y<topPct()/100*H)!==!!S.swap?'v':'c');
 const zGet=()=>tgt==='w'?(S.wmSize||100):tgt==='s'?(S.stickers[stI]?.s||.14)*100:tgt==='p'?S.pipW:tgt==='f'?S.fSize:tgt==='L'?S.L.size:tgt==='v'?S.vZoom:S.cZoom;
 const zSet=v=>{if(!tgt||tgt==='x')return;if(tgt==='w')S.wmSize=Math.round(clamp(v,40,200)/5)*5;else if(tgt==='s'){const s=S.stickers[stI];if(s)s.s=clamp(v,4,60)/100}else if(tgt==='p')S.pipW=Math.round(clamp(v,15,95));else if(tgt==='f')S.fSize=Math.round(clamp(v,20,130));else if(tgt==='L')S.L.size=Math.round(clamp(v,3,25)*2)/2;else if(tgt==='v')S.vZoom=Math.round(clamp(v,50,300));else S.cZoom=Math.round(clamp(v,50,300));clearTimeout(zT);zT=setTimeout(sync,120)};
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const p=pos(e);pts.set(e.pointerId,p);if(pts.size===1){tgt=which(p);
-    if(tgt==='w'){const t=performance.now();if(t-lastTapW<350){S.wmX=S.wmY=null;save();tgt='x';lastTapW=0;status('Marca de volta ao lugar automático, seguindo você.')}else{lastTapW=t;
-      if(S.wmX==null&&wmBox){S.wmX=(wmBox.x+wmBox.w/2)/W;S.wmY=(wmBox.y+wmBox.h/2)/H}}}
+    if(tgt==='w'){wmDown={t:performance.now(),x:p.x,y:p.y};
+      if(S.wmX==null&&wmBox){S.wmX=(wmBox.x+wmBox.w/2)/W;S.wmY=(wmBox.y+wmBox.h/2)/H}}
     if(tgt==='s'){const t=performance.now();if(lastTap.i===stI&&t-lastTap.t<350){S.stickers.splice(stI,1);save();tgt='x';lastTap={i:-1,t:0}}else lastTap={i:stI,t}}}
-  if(pts.size===2){const[a,b]=[...pts.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);z0=zGet()}});
-cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)){cv.style.cursor=(onText(pos(e))||(S.wm&&inB(wmBox,pos(e))))?'move':'';return}
+  if(pts.size===2){wmDown=null;const[a,b]=[...pts.values()];if(onWm(a)||onWm(b))tgt='w';pinch0=Math.hypot(a.x-b.x,a.y-b.y);z0=zGet()}});
+cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)){cv.style.cursor=(onText(pos(e))||onWm(pos(e)))?'move':'';return}
   const p=pos(e),q=pts.get(e.pointerId);pts.set(e.pointerId,p);
-  if(pts.size===1){const dx=(p.x-q.x)/W,dy=(p.y-q.y)/H;if(tgt==='x')return;if(tgt==='w'){if(wmBox){S.wmX=clamp((S.wmX??.5)+dx,wmBox.w/2/W,1-wmBox.w/2/W);S.wmY=clamp((S.wmY??.5)+dy,wmBox.h/2/H,1-wmBox.h/2/H)}}else if(tgt==='s'){const s=S.stickers[stI];if(s){s.x=c01(s.x+dx);s.y=c01(s.y+dy)}}else if(tgt==='p'){S.pipX=c01(S.pipX+dx);S.pipY=c01(S.pipY+dy)}else if(tgt==='L'){S.L.x=c01(S.L.x+dx);S.L.y=c01(S.L.y+dy)}else if(tgt==='f'){S.fx=clamp(S.fx+dx,0,1);S.fy=clamp(S.fy+dy,.2,1.4)}else if(tgt==='v'){S.vX+=dx;S.vY+=dy}else{S.cX+=dx;S.cY+=dy}}
+  if(pts.size===1){const dx=(p.x-q.x)/W,dy=(p.y-q.y)/H;if(tgt==='x')return;if(tgt==='w'){if(wmBox){S.wmX=clamp((S.wmX??.5)+dx,wmBox.w/2/W,1-wmBox.w/2/W);S.wmY=clamp((S.wmY??.5)+dy,wmBox.h/2/H,1-wmBox.h/2/H);wmBox.x=S.wmX*W-wmBox.w/2;wmBox.y=S.wmY*H-wmBox.h/2}}else if(tgt==='s'){const s=S.stickers[stI];if(s){s.x=c01(s.x+dx);s.y=c01(s.y+dy)}}else if(tgt==='p'){S.pipX=c01(S.pipX+dx);S.pipY=c01(S.pipY+dy)}else if(tgt==='L'){S.L.x=c01(S.L.x+dx);S.L.y=c01(S.L.y+dy)}else if(tgt==='f'){S.fx=clamp(S.fx+dx,0,1);S.fy=clamp(S.fy+dy,.2,1.4)}else if(tgt==='v'){S.vX+=dx;S.vY+=dy}else{S.cX+=dx;S.cY+=dy}}
   else if(pts.size===2&&pinch0){const[a,b]=[...pts.values()];zSet(z0*Math.hypot(a.x-b.x,a.y-b.y)/pinch0)}});
-const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch0=0;if(!pts.size)save()};
+const up=e=>{if(e.type==='pointerup'&&tgt==='w'&&wmDown&&pts.size===1){const p=pos(e),now=performance.now();
+    if(now-wmDown.t<250&&Math.hypot(p.x-wmDown.x,p.y-wmDown.y)<14){
+      if(now-wmTapT<450){S.wmX=S.wmY=null;wmTapT=0;status('Marca de volta ao lugar automático, seguindo você.')}else wmTapT=now}}
+  wmDown=null;pts.delete(e.pointerId);if(pts.size<2)pinch0=0;if(!pts.size)save()};
+cv.addEventListener('gesturestart',e=>e.preventDefault());
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();tgt=which(pos(e));zSet(zGet()*(e.deltaY<0?1.05:1/1.05));save()},{passive:false});
 
