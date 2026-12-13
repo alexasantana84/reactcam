@@ -322,7 +322,7 @@ input[type=range]{accent-color:var(--accent)}
         <div id="duckSeg" class="seg seg3"><button data-duck="leve">Leve</button><button data-duck="medio">Média</button><button data-duck="forte">Forte</button></div>
         <p class="hint">Você começou a falar, o som do vídeo original abaixa sozinho e sua voz fica por cima. Parou de falar, ele volta ao volume que você ajustou.</p>
         <label class="check"><input id="voicePauseOn" type="checkbox"> Pausar o vídeo quando eu falo</label>
-        <p class="hint">Gravando, você começou a falar e o vídeo original <b>pausa sozinho, sem sair da tela dividida</b>, para você comentar. Toque no ▶ para ele continuar de onde parou. Só quando o vídeo <b>acaba</b> é que sai da tela dividida e fica só você, para o comentário final.</p>
+        <p class="hint">Gravando, você começou a falar e o vídeo original <b>pausa sozinho, sem sair da tela dividida</b>, para você comentar. Ficou <b>2 segundos calado, ele volta sozinho</b> de onde parou (ou toque no ▶ para continuar na hora). Só quando o vídeo <b>acaba</b> é que sai da tela dividida e fica só você, para o comentário final.</p>
         <p class="label">Redução de ruído do microfone</p>
         <div id="nsSeg" class="seg seg4"><button data-ns="desligada">Desligada</button><button data-ns="leve">Leve</button><button data-ns="media">Média</button><button data-ns="forte">Forte</button></div>
         <p id="nsHint" class="hint"></p>
@@ -764,13 +764,17 @@ let nf=1,gOpen=true,gHold=0;
 /* ducking reaproveita a detecção de voz do gate: duckF é a fração atual do volume do
    vídeo (1 = volume cheio ajustado nos sliders, menor = abaixado enquanto você fala) */
 let duckOn=false,duckF=1,duckLast=0,refHold=0,refT=0;
-/* FALOU = PAUSA (pedido do Alex em 13/12/2026): gravando, com o vídeo original rolando,
-   ele começou a falar -> o vídeo pausa sozinho e a tela CONTINUA dividida, para ele
-   comentar sem perder o quadro. Ele toca no ▶ para continuar de onde parou. Só quando
-   o vídeo ACABA é que sai da tela dividida e fica só ele (fechamento).
-   vpArmed evita o vai-e-volta: ao dar play ele pode ainda estar terminando a frase,
-   então só rearma depois de ~500 ms de silêncio dele — a próxima fala pausa de novo. */
-let vpArmed=true,vpTalkT0=0,vpSilT0=0;
+/* FALOU = PAUSA, CALOU 2 s = VOLTA (pedidos do Alex em 13/12/2026): gravando, com o
+   vídeo original rolando, ele começou a falar -> o vídeo pausa sozinho e a tela
+   CONTINUA dividida, para ele comentar sem perder o quadro. Ficou 2 segundos calado
+   -> o vídeo despausa sozinho e continua de onde parou (se ele falar de novo antes,
+   a contagem recomeça; tocar no ▶ continua na hora). Só quando o vídeo ACABA é que
+   sai da tela dividida e fica só ele (fechamento). A volta automática só vale para a
+   pausa que a voz causou (vpResume): pausa manual não volta sozinha.
+   vpArmed evita o vai-e-volta no play manual: ele pode ainda estar terminando a frase,
+   então só rearma depois de ~500 ms de silêncio dele — a próxima fala pausa de novo.
+   Na volta automática ele já está calado há 2 s, então vpKeepArmed mantém armado. */
+let vpArmed=true,vpTalkT0=0,vpSilT0=0,vpResume=false,vpKeepArmed=false;
 function duckApply(tc){if(!ac)return;const t=ac.currentTime;
   gMon.gain.setTargetAtTime(monEff()/100*duckF,t,tc);gRecVid.gain.setTargetAtTime(S.recVidVol/100*duckF,t,tc)}
 function gateTick(now){if(!anPre)return;const c0=nsCfg(),t=ac.currentTime;
@@ -818,14 +822,17 @@ function gateTick(now){if(!anPre)return;const c0=nsCfg(),t=ac.currentTime;
      então o som do próprio vídeo vazando no microfone não pausa sozinho). Exige ~120 ms
      de fala seguida para um clique ou ruído curto não pausar, e não pausa no finzinho
      do vídeo: ali ele deixa acabar, para entrar o fechamento só com o Alex. */
-  if(!talk){vpTalkT0=0;if(!vpSilT0)vpSilT0=now;if(now-vpSilT0>500)vpArmed=true}
+  if(!talk){vpTalkT0=0;if(!vpSilT0)vpSilT0=now;if(now-vpSilT0>500)vpArmed=true;
+    /* calou 2 s seguidos depois da pausa pela voz -> despausa sozinho */
+    if(vpResume&&S.voicePause!==false&&isRec()&&mediaType==='video'&&vid.paused&&!vid.ended&&now-vpSilT0>=2000){
+      vpResume=false;vpKeepArmed=true;vid.play().catch(()=>{})}}
   else{vpSilT0=0;
     if(S.voicePause!==false&&vpArmed&&isRec()&&mediaType==='video'&&!vid.paused&&!vid.ended&&!warming){
       if(!vpTalkT0)vpTalkT0=now;
       else if(now-vpTalkT0>=120){const dur=vid.duration;
         if(!(isFinite(dur)&&dur>0&&dur-vid.currentTime<.35)){
-          vpTalkT0=0;vpArmed=false;setRosto(false);vid.pause();
-          status('Você falou: vídeo pausado na tela dividida. Toque no ▶ para continuar.')}}}}}
+          vpTalkT0=0;vpArmed=false;vpResume=true;setRosto(false);vid.pause();
+          status('Você falou: vídeo pausado na tela dividida. Calou 2 s, ele volta sozinho.')}}}}}
 function volumes(){if(!ac){vid.volume=monEff()/100;return}vid.volume=1;
   /* os sliders mandam no volume cheio; o ducking só multiplica por duckF por cima deles,
      então mexer no slider com o vídeo abaixado continua proporcional e volta exato ao soltar */
@@ -881,7 +888,7 @@ function pick(e){const f=e.target.files[0];if(!f)return;e.target.value='';audio(
   if(isImg(f)){vid.pause();vid.removeAttribute('src');vid.load();const im=new Image();
     im.onload=()=>{img=im;mediaType='image';mediaUI();status('Foto carregada. Arraste e use a pinça para enquadrar.')};
     im.onerror=()=>status(`Não consegui abrir a foto ${f.name}.`,true);im.src=url}
-  else{img=null;mediaType='video';rostoOn=false;vcOk=false;vid.muted=true;vid.src=url;vid.load();loadVidAudio(f);mediaUI();status('Vídeo carregado. Use o ▶ embaixo da prévia.');warmVid()}}
+  else{img=null;mediaType='video';rostoOn=false;vpResume=false;vcOk=false;vid.muted=true;vid.src=url;vid.load();loadVidAudio(f);mediaUI();status('Vídeo carregado. Use o ▶ embaixo da prévia.');warmVid()}}
 /* toca um instante em silêncio e pausa: o celular já deixa o vídeo pronto, então o play durante a gravação sai liso */
 function warmVid(){const go=async()=>{if(!ac||!vid.paused)return;warming=true;const m=gMon.gain.value,r=gRecVid.gain.value;gMon.gain.value=gRecVid.gain.value=0;
   try{await vid.play();await new Promise(r=>setTimeout(r,250));vid.pause();vid.currentTime=0}catch(e){}setTimeout(()=>warming=false,300);gMon.gain.value=m;gRecVid.gain.value=r;volumes()};
@@ -953,11 +960,13 @@ $('pipReset').onclick=()=>{S.pipX=.72;S.pipY=.36;S.pipW=42;sync();save()};$('pip
    comentário final. Deu play ou voltou o vídeo, volta o layout normal. */
 let rostoOn=false,rostoT0=0,warming=false;
 const setRosto=on=>{if(rostoOn===on)return;rostoOn=on;rostoT0=performance.now()};
-vid.addEventListener('ended',()=>{vpArmed=false;vpTalkT0=0;if(mediaType==='video')setRosto(true)});
-vid.addEventListener('play',()=>{vpArmed=false;vpTalkT0=0;vpSilT0=0;setRosto(false)});
-vid.addEventListener('seeked',()=>{if(!vid.ended&&mediaType==='video'&&isFinite(vid.duration)&&vid.currentTime<vid.duration-.35)setRosto(false)});
-const setVoicePause=on=>{S.voicePause=on;sync();save();
-  status(on?'Ligado: você falou, o vídeo pausa na tela dividida. Acabou o vídeo, fica só você.':'Desligado: o vídeo não pausa quando você fala. Acabou o vídeo, fica só você.')};
+vid.addEventListener('ended',()=>{vpArmed=false;vpTalkT0=0;vpResume=false;if(mediaType==='video')setRosto(true)});
+vid.addEventListener('play',()=>{vpResume=false;vpTalkT0=0;vpSilT0=0;
+  if(vpKeepArmed){vpKeepArmed=false;vpArmed=true}else vpArmed=false;setRosto(false)});
+vid.addEventListener('seeked',()=>{vpResume=false;
+  if(!vid.ended&&mediaType==='video'&&isFinite(vid.duration)&&vid.currentTime<vid.duration-.35)setRosto(false)});
+const setVoicePause=on=>{S.voicePause=on;if(!on)vpResume=false;sync();save();
+  status(on?'Ligado: falou, pausa na tela dividida; calou 2 s, volta sozinho. Acabou o vídeo, fica só você.':'Desligado: o vídeo não pausa quando você fala. Acabou o vídeo, fica só você.')};
 $('rostoAuto').onclick=()=>setVoicePause(S.voicePause===false);
 $('voicePauseOn').onchange=e=>setVoicePause(e.target.checked);
 $('vozTroca').onclick=()=>{if(!cam.videoWidth){status('Ligue a câmera primeiro.',true);return}setRosto(!rostoOn)};
@@ -1038,7 +1047,7 @@ function startRec(){audio();if(!window.MediaRecorder){status('Este navegador nã
   restart();txtGone=false;awake(true);rec.start(1000);recT0=Date.now();LV.t0=performance.now();$('fmt').disabled=$('res').disabled=true;
   $('recBadge').hidden=false;$('recBtn').classList.add('on');$('recLabel').textContent='Parar';
   recIv=setInterval(()=>$('recTime').textContent=fmt((Date.now()-recT0)/1000).padStart(5,'0'),250)}
-function stopRec(){if(rec&&rec.state!=='inactive')rec.stop();clearInterval(recIv);awake(false);$('fmt').disabled=$('res').disabled=false;
+function stopRec(){vpResume=false;if(rec&&rec.state!=='inactive')rec.stop();clearInterval(recIv);awake(false);$('fmt').disabled=$('res').disabled=false;
   $('recBadge').hidden=true;$('recBtn').classList.remove('on');$('recLabel').textContent='Gravar';$('recTime').textContent='00:00'}
 /* ---------- gravações guardadas no aparelho ---------- */
 let dbP=null;const DB=()=>dbP||(dbP=new Promise((res,rej)=>{try{const q=indexedDB.open('reactcam',1);q.onupgradeneeded=()=>q.result.createObjectStore('takes',{keyPath:'id'});q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}}));
