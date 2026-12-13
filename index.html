@@ -225,7 +225,7 @@ input[type=range]{accent-color:var(--accent)}
       <div id="recBadge" class="rec" hidden><i></i><span id="recTime">00:00</span></div>
       <div id="toast" class="toast"></div>
       <button id="pipQuick" class="pipq" hidden>▣ Esconder janela</button>
-      <div class="vq"><button id="rostoAuto" aria-pressed="true">⏸ Pausou = rosto</button><button id="vozTroca">⇄ Trocar</button></div>
+      <div class="vq"><button id="rostoAuto" aria-pressed="true">🎙 Falou = pausa</button><button id="vozTroca">⇄ Trocar</button></div>
     </div>
   </div>
 
@@ -256,7 +256,7 @@ input[type=range]{accent-color:var(--accent)}
         <label class="field">Animação<select id="lAnim"></select></label>
         <label class="check"><input id="lLoop" type="checkbox"> Repetir a entrada a cada 4 segundos</label>
         <label class="ctl">Some depois de (na gravação)<span id="lHoldV" class="val">4 s</span><input id="lHold" type="range" min="0" max="15" step="1"></label>
-        <p class="hint">O texto aparece só nos primeiros segundos e some por completo quando você entra falando (pausou = rosto). 0 = fica o vídeo todo.</p>
+        <p class="hint">O texto aparece só nos primeiros segundos e some por completo quando o vídeo acaba e fica só você na tela. 0 = fica o vídeo todo.</p>
         <label class="ctl">Velocidade da animação<span id="lSpeedV" class="val">100%</span><input id="lSpeed" type="range" min="40" max="250" step="5"></label>
         <label class="ctl">Tamanho<span id="lSizeV" class="val">11.0%</span><input id="lSize" type="range" min="3" max="25" step="0.5"></label>
         <div class="grid3"><label class="field">Texto<input id="lFill" type="color"></label><label class="field">Contorno<input id="lStroke" type="color"></label><label class="field">Fundo<input id="lBoxColor" type="color"></label></div>
@@ -295,7 +295,7 @@ input[type=range]{accent-color:var(--accent)}
         <p class="hint">Um ocupa a tela toda, sem dividir. O outro vira uma janela por cima: arraste para qualquer lugar e use a pinça para mudar o tamanho.</p>
         <p class="label">Quem fica na tela toda</p>
         <div class="seg"><button id="fullCam">🙂 Você</button><button id="fullVid">🎬 Vídeo/foto</button></div>
-        <div id="destBox"><p class="hint">Destaque: você na tela toda e o vídeo/foto numa caixa por cima, sem dividir. Pausou o vídeo, a caixa some e fica só você com a sua voz.</p>
+        <div id="destBox"><p class="hint">Destaque: você na tela toda e o vídeo/foto numa caixa por cima, sem dividir. Quando o vídeo acaba, a caixa some e fica só você comentando.</p>
         <p class="label">Posição da caixa</p>
         <div class="seg seg3"><button id="dTop">⬆ Topo</button><button id="dMid">⏺ Centro</button><button id="dBot">⬇ Baixo</button></div></div>
         <label class="field">Proporção da caixa<select id="pipAR"><option value="auto">Igual ao vídeo/foto</option><option value="h">Horizontal (16:9)</option><option value="q">Quadrada (1:1)</option><option value="v">Vertical (4:5)</option></select></label>
@@ -321,6 +321,8 @@ input[type=range]{accent-color:var(--accent)}
         <p class="label">Força da abaixada</p>
         <div id="duckSeg" class="seg seg3"><button data-duck="leve">Leve</button><button data-duck="medio">Média</button><button data-duck="forte">Forte</button></div>
         <p class="hint">Você começou a falar, o som do vídeo original abaixa sozinho e sua voz fica por cima. Parou de falar, ele volta ao volume que você ajustou.</p>
+        <label class="check"><input id="voicePauseOn" type="checkbox"> Pausar o vídeo quando eu falo</label>
+        <p class="hint">Gravando, você começou a falar e o vídeo original <b>pausa sozinho, sem sair da tela dividida</b>, para você comentar. Toque no ▶ para ele continuar de onde parou. Só quando o vídeo <b>acaba</b> é que sai da tela dividida e fica só você, para o comentário final.</p>
         <p class="label">Redução de ruído do microfone</p>
         <div id="nsSeg" class="seg seg4"><button data-ns="desligada">Desligada</button><button data-ns="leve">Leve</button><button data-ns="media">Média</button><button data-ns="forte">Forte</button></div>
         <p id="nsHint" class="hint"></p>
@@ -456,7 +458,7 @@ const PRESETS=[P('Impacto','Anton','#ffffff','#000000',16,true,'none','pop'),P('
 
 /* ---------- estado salvo ---------- */
 const DEF={layout:'split',keyMode:'ia',fTol:60,fSize:60,fBorder:8,fShadow:true,fx:.5,fy:1,split:58,feather:14,facing:'user',swap:false,wm:true,wmSize:100,wmX:null,wmY:null,wmTimed:true,ns:'media',camQ:'1080',vZoom:100,cZoom:100,vX:0,vY:0,cX:0,cY:0,mirror:true,
- monVol:20,recVidVol:90,micVol:100,duck:true,duckLvl:'medio',fullMain:'cam',pauseRosto:true,pipOn:true,pipX:.72,pipY:.36,pipW:42,pipShape:'round',pipBorder:true,pipAR:'auto',dest:false,smRep:true,stickers:[],autoSil:false,silLvl:'medio',mode:'sem',camId:'',micId:'',res:'1080',fmt:'9:16',cat:'todas',
+ monVol:20,recVidVol:90,micVol:100,duck:true,duckLvl:'medio',voicePause:true,fullMain:'cam',pauseRosto:true,pipOn:true,pipX:.72,pipY:.36,pipW:42,pipShape:'round',pipBorder:true,pipAR:'auto',dest:false,smRep:true,stickers:[],autoSil:false,silLvl:'medio',mode:'sem',camId:'',micId:'',res:'1080',fmt:'9:16',cat:'todas',
  L:{on:true,text:'VOCÊ NÃO VAI\nACREDITAR NISSO 😳',font:'Anton',size:11,fill:'#ffffff',stroke:'#000000',strokeW:16,shadow:true,box:'none',boxColor:'#ff2d2d',upper:true,anim:'pop',loop:true,speed:100,hold:4,x:.5,y:.13}};
 /* cada nível ajusta a cadeia inteira: passa-alta, presença, passa-baixa (chiado), gate e compressor */
 const NS={desligada:{ns:false,agc:false,hp:10,gate:0,floor:1,lp:18000,pres:0,mud:0,comp:-14,ratio:2,mk:1.25,min:.6,hold:380,hint:'Som cru do microfone, sem filtro nenhum. Bom em lugar bem silencioso.'},
@@ -606,7 +608,7 @@ function drawWatermark(c){if(!S.wm){wmBox=null;return}const alpha=wmAlpha();if(a
      cobre com legenda e botões. Você em cima (tela dividida invertida): logo abaixo da
      divisão, colada nele — acima da divisão cobriria a boca/queixo quando ele grava de
      perto. Janela por cima (PiP): colada embaixo da janelinha dele. */
-  const rostoCheio=typeof rostoOn!=='undefined'&&rostoOn&&S.pauseRosto&&mediaType==='video';
+  const rostoCheio=typeof rostoOn!=='undefined'&&rostoOn&&mediaType==='video';
   let x=(W-bw)/2,y=H-Math.max(H*.13,165*k)-bh;
   if(!rostoCheio&&S.layout==='split'&&S.swap)y=topPct()/100*H+22*k;
   else if(!rostoCheio&&S.layout==='full'&&S.fullMain==='vid'&&S.pipOn&&pipBox){
@@ -641,7 +643,7 @@ function drawStickers(c){stBoxes=[];(S.stickers||[]).forEach((s,i)=>{const p=s.s
   else{c.font=`${p}px ${EMOJI}`;c.fillText(s.e,x,y);stBoxes.push({i,x:x-p*.6,y:y-p*.6,w:p*1.2,h:p*1.2})}
   c.restore()})}
 function draw(now){
-  if(!(rostoOn&&S.pauseRosto&&mediaType==='video'&&cam.videoWidth))return drawBase(now);
+  if(!(rostoOn&&mediaType==='video'&&cam.videoWidth))return drawBase(now);
   const k=outCubic(c01((now-rostoT0)/280));if(k<1)drawBase(now);
   g.save();g.globalAlpha=k;const z=1.12-.12*k;g.translate(W/2,H/2);g.scale(z,z);g.translate(-W/2,-H/2);g.fillStyle='#000';g.fillRect(0,0,W,H);camLayer(g,0,H);g.restore();
   drawStickers(g);lettering(g,now);drawWatermark(g)}
@@ -665,7 +667,7 @@ function drawBase(now){
 let t0=performance.now(),textBox=null,txtGone=false;const restart=()=>t0=performance.now();
 function lettering(c,now){
   const L=S.L;textBox=null;if(!L.on)return;
-  const hd=+L.hold||0,rs=rostoOn&&S.pauseRosto&&mediaType==='video';
+  const hd=+L.hold||0,rs=rostoOn&&mediaType==='video';
   if(isRec()&&(hd>0&&Date.now()-recT0>hd*1000+350||txtGone))return;
   if(rs){if(isRec())txtGone=true;return}
   const fade=isRec()&&hd>0?c01((hd*1000+350-(Date.now()-recT0))/350):1;
@@ -762,6 +764,13 @@ let nf=1,gOpen=true,gHold=0;
 /* ducking reaproveita a detecção de voz do gate: duckF é a fração atual do volume do
    vídeo (1 = volume cheio ajustado nos sliders, menor = abaixado enquanto você fala) */
 let duckOn=false,duckF=1,duckLast=0,refHold=0,refT=0;
+/* FALOU = PAUSA (pedido do Alex em 13/12/2026): gravando, com o vídeo original rolando,
+   ele começou a falar -> o vídeo pausa sozinho e a tela CONTINUA dividida, para ele
+   comentar sem perder o quadro. Ele toca no ▶ para continuar de onde parou. Só quando
+   o vídeo ACABA é que sai da tela dividida e fica só ele (fechamento).
+   vpArmed evita o vai-e-volta: ao dar play ele pode ainda estar terminando a frase,
+   então só rearma depois de ~500 ms de silêncio dele — a próxima fala pausa de novo. */
+let vpArmed=true,vpTalkT0=0,vpSilT0=0;
 function duckApply(tc){if(!ac)return;const t=ac.currentTime;
   gMon.gain.setTargetAtTime(monEff()/100*duckF,t,tc);gRecVid.gain.setTargetAtTime(S.recVidVol/100*duckF,t,tc)}
 function gateTick(now){if(!anPre)return;const c0=nsCfg(),t=ac.currentTime;
@@ -804,7 +813,19 @@ function gateTick(now){if(!anPre)return;const c0=nsCfg(),t=ac.currentTime;
   const duckTalk=talk;
   if(S.duck!==false&&duckTalk){duckLast=now;
     if(!duckOn){duckOn=true;duckF=DUCK[S.duckLvl]||DUCK.medio;duckApply(.04)}}
-  else if(duckOn&&(S.duck===false||now-duckLast>450)){duckOn=false;duckF=1;duckApply(.15)}}
+  else if(duckOn&&(S.duck===false||now-duckLast>450)){duckOn=false;duckF=1;duckApply(.15)}
+  /* falou = pausa: reaproveita a mesma detecção de voz do gate/ducking (com o anti-eco,
+     então o som do próprio vídeo vazando no microfone não pausa sozinho). Exige ~120 ms
+     de fala seguida para um clique ou ruído curto não pausar, e não pausa no finzinho
+     do vídeo: ali ele deixa acabar, para entrar o fechamento só com o Alex. */
+  if(!talk){vpTalkT0=0;if(!vpSilT0)vpSilT0=now;if(now-vpSilT0>500)vpArmed=true}
+  else{vpSilT0=0;
+    if(S.voicePause!==false&&vpArmed&&isRec()&&mediaType==='video'&&!vid.paused&&!vid.ended&&!warming){
+      if(!vpTalkT0)vpTalkT0=now;
+      else if(now-vpTalkT0>=120){const dur=vid.duration;
+        if(!(isFinite(dur)&&dur>0&&dur-vid.currentTime<.35)){
+          vpTalkT0=0;vpArmed=false;setRosto(false);vid.pause();
+          status('Você falou: vídeo pausado na tela dividida. Toque no ▶ para continuar.')}}}}}
 function volumes(){if(!ac){vid.volume=monEff()/100;return}vid.volume=1;
   /* os sliders mandam no volume cheio; o ducking só multiplica por duckF por cima deles,
      então mexer no slider com o vídeo abaixado continua proporcional e volta exato ao soltar */
@@ -890,7 +911,7 @@ function sync(){
   const ly=S.layout;$('modeSplit').setAttribute('aria-pressed',ly==='split');$('modeFig').setAttribute('aria-pressed',ly==='fig');$('modeFull').setAttribute('aria-pressed',ly==='full'&&!S.dest);$('modeDest').setAttribute('aria-pressed',ly==='full'&&!!S.dest);if(ly==='full'&&S.dest)$('modeFull').setAttribute('aria-pressed',false);$('destBox').hidden=!(ly==='full'&&S.dest);$('pipAR').value=S.pipAR||'auto';$('smRep').checked=S.smRep!==false;
   $('splitBox').hidden=ly!=='split';$('figBox').hidden=ly!=='fig';$('fullBox').hidden=ly!=='full';$('cZoomRow').hidden=ly==='fig';
   $('fullCam').setAttribute('aria-pressed',S.fullMain!=='vid');$('fullVid').setAttribute('aria-pressed',S.fullMain==='vid');$('pipOn').checked=!!S.pipOn;$('pipShape').value=S.pipShape;$('pipBorder').checked=!!S.pipBorder;
-  $('pipQuick').hidden=ly!=='full';$('pipQuick').textContent=S.pipOn?'▣ Esconder janela':'▣ Mostrar janela';$('autoSil').checked=!!S.autoSil;$('rostoAuto').setAttribute('aria-pressed',!!S.pauseRosto);$('silLvl').value=S.silLvl;
+  $('pipQuick').hidden=ly!=='full';$('pipQuick').textContent=S.pipOn?'▣ Esconder janela':'▣ Mostrar janela';$('autoSil').checked=!!S.autoSil;$('rostoAuto').setAttribute('aria-pressed',S.voicePause!==false);$('voicePauseOn').checked=S.voicePause!==false;$('silLvl').value=S.silLvl;
   $('keyIA').setAttribute('aria-pressed',S.keyMode==='ia');$('keyGreen').setAttribute('aria-pressed',S.keyMode==='green');$('tolRow').hidden=S.keyMode!=='green';$('fShadow').checked=!!S.fShadow;
   $('keyHint').textContent=S.keyMode==='ia'?'A IA tira o fundo sozinha, sem pano. Funciona melhor com luz de frente e fundo sem bagunça.':'Fique na frente de um pano ou parede verde bem iluminado. Ajuste a sensibilidade até o verde sumir sem apagar você.';
   for(const k in SL){$(k).value=S[k];$(k+'V').textContent=SL[k](S[k])}
@@ -926,13 +947,19 @@ $('pipAR').onchange=e=>{S.pipAR=e.target.value;save()};$('smRep').onchange=e=>{S
 $('fullCam').onclick=()=>{S.fullMain='cam';sync();save()};$('fullVid').onclick=()=>{S.fullMain='vid';sync();save()};
 $('pipOn').onchange=e=>{S.pipOn=e.target.checked;sync();save()};$('pipShape').onchange=e=>{S.pipShape=e.target.value;save()};$('pipBorder').onchange=e=>{S.pipBorder=e.target.checked;save()};
 $('pipReset').onclick=()=>{S.pipX=.72;S.pipY=.36;S.pipW=42;sync();save()};$('pipQuick').onclick=()=>{S.pipOn=!S.pipOn;sync();save()};
-/* PAUSOU = ROSTO: pausou o vídeo -> você em tela cheia (com zoom rápido); deu play -> volta o layout normal (tela dividida). */
+/* FALOU = PAUSA NA TELA DIVIDIDA; ACABOU = SÓ VOCÊ (13/12/2026, substitui o antigo
+   "pausou = rosto"): pausar — falando ou no botão — NÃO sai da tela dividida. Só o fim
+   do vídeo tira a divisão e deixa só o Alex em tela cheia (com zoom rápido) para o
+   comentário final. Deu play ou voltou o vídeo, volta o layout normal. */
 let rostoOn=false,rostoT0=0,warming=false;
 const setRosto=on=>{if(rostoOn===on)return;rostoOn=on;rostoT0=performance.now()};
-vid.addEventListener('pause',()=>{if(!warming&&S.pauseRosto&&mediaType==='video')setRosto(true)});
-vid.addEventListener('play',()=>setRosto(false));
-$('rostoAuto').onclick=()=>{S.pauseRosto=!S.pauseRosto;if(!S.pauseRosto)setRosto(false);sync();save();
-  status(S.pauseRosto?'Ligado: pausou, vai para o seu rosto; deu play, volta a tela dividida.':'Desligado: a tela não muda quando você pausa.')};
+vid.addEventListener('ended',()=>{vpArmed=false;vpTalkT0=0;if(mediaType==='video')setRosto(true)});
+vid.addEventListener('play',()=>{vpArmed=false;vpTalkT0=0;vpSilT0=0;setRosto(false)});
+vid.addEventListener('seeked',()=>{if(!vid.ended&&mediaType==='video'&&isFinite(vid.duration)&&vid.currentTime<vid.duration-.35)setRosto(false)});
+const setVoicePause=on=>{S.voicePause=on;sync();save();
+  status(on?'Ligado: você falou, o vídeo pausa na tela dividida. Acabou o vídeo, fica só você.':'Desligado: o vídeo não pausa quando você fala. Acabou o vídeo, fica só você.')};
+$('rostoAuto').onclick=()=>setVoicePause(S.voicePause===false);
+$('voicePauseOn').onchange=e=>setVoicePause(e.target.checked);
 $('vozTroca').onclick=()=>{if(!cam.videoWidth){status('Ligue a câmera primeiro.',true);return}setRosto(!rostoOn)};
 $('autoSil').onchange=e=>{S.autoSil=e.target.checked;save()};$('silLvl').onchange=e=>{S.silLvl=e.target.value;save()};
 const STK='😂 🤣 😳 😱 🔥 💀 😍 🤡 👀 🙏 💯 ❤️ 👏 🤯 😡 🥲 ✅ ❌ 👇 👉 ⭐ 💸 🎉 ⚠️'.split(' '),STW=['KKKKK','OLHA ISSO','QUE ISSO?!','NÃO ACREDITO','SEGUE AÍ','ESPERA…'];
