@@ -465,9 +465,9 @@ const DEF={layout:'split',keyMode:'ia',fTol:60,fSize:60,fBorder:8,fShadow:true,f
    comentando com o vídeo pausado estava saindo ruído junto da fala) — o Médio fecha
    o fundo bem mais fundo entre as frases e corta o chiado sem abafar a voz. */
 const NS={desligada:{ns:false,agc:false,hp:10,gate:0,floor:1,lp:18000,pres:0,mud:0,hiss:0,comp:-14,ratio:2,mk:1.25,min:.6,hold:380,hint:'Som cru do microfone, sem filtro nenhum. Bom em lugar bem silencioso.'},
- leve:{ns:true,agc:false,hp:80,gate:2.2,floor:.1,lp:11000,pres:2.2,mud:-2.5,hiss:-2,comp:-24,ratio:3,mk:1.5,min:.7,hold:360,hint:'Filtro do app: corta ronco e chiado e abaixa o fundo quando você não fala. Voz bem natural.'},
- media:{ns:true,agc:false,hp:95,gate:2.8,floor:.03,lp:9200,pres:3,mud:-3.5,hiss:-5,comp:-27,ratio:3.8,mk:1.55,min:.7,hold:300,hint:'Recomendado. Voz limpa reforçada: filtro do celular + filtro do app cortam chiado e ruído de fundo, inclusive comentando com o vídeo pausado, e sua fala sai normal, sem abafar.'},
- forte:{ns:true,agc:false,hp:115,gate:3.4,floor:.015,lp:8200,pres:3.2,mud:-4,hiss:-7,comp:-29,ratio:4.2,mk:1.7,min:.9,hold:260,hint:'Para lugar barulhento: corta forte o fundo e o chiado entre as falas, sem deixar a voz abafada.'}};
+ leve:{ns:true,agc:false,hp:80,gate:2.2,floor:.1,lp:9500,pres:2.2,mud:-2.5,hiss:-4,comp:-24,ratio:3,mk:1.4,min:.7,hold:360,hint:'Filtro do app: corta ronco e chiado e abaixa o fundo quando você não fala. Voz bem natural.'},
+ media:{ns:true,agc:false,hp:95,gate:3,floor:.025,lp:7500,pres:3.2,mud:-3.5,hiss:-10,comp:-27,ratio:3.8,mk:1.35,min:.7,hold:280,hint:'Recomendado. Anti-chiado: corta o chiado constante atrás da sua voz, inclusive comentando com o vídeo pausado, e sua fala sai normal, sem abafar.'},
+ forte:{ns:true,agc:false,hp:115,gate:3.6,floor:.012,lp:6500,pres:3.4,mud:-4,hiss:-14,comp:-29,ratio:4.2,mk:1.45,min:.9,hold:240,hint:'Para lugar barulhento ou chiado forte: corta fundo e chiado com força, mantendo a voz clara.'}};
 const KEY='reactcam-v1';let stored={};try{stored=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
 const S={...DEF,...stored,L:{...DEF.L,...(stored.L||{})}};if(!S.nsV2){S.nsV2=1;S.ns='media'}if(!FW[S.L.font])S.L.font='Anton';
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},200)};
@@ -740,8 +740,8 @@ function audio(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)(
   /* voz limpa: tira o abafado, dá presença, corta o chiado, fecha o fundo entre as falas
      (com 45 ms de antecipação, para não comer o começo suave das palavras) e nivela o volume */
   const bq=(t,f,q,gn)=>{const b=ac.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;if(gn!=null)b.gain.value=gn;return b};
-  const mud=mudF=bq('peaking',250,1,-3.5),pres=presF=bq('peaking',3500,.9,3),lp=lpF=bq('lowpass',9200,.7),
-    hiss=hissF=bq('peaking',7500,.7,-5),dl=ac.createDelay(.1);dl.delayTime.value=.045;gate=ac.createGain();
+  const mud=mudF=bq('peaking',250,1,-3.5),pres=presF=bq('peaking',3500,.9,3.2),lp=lpF=bq('lowpass',7500,.7),
+    hiss=hissF=bq('peaking',6800,.55,-10),dl=ac.createDelay(.1);dl.delayTime.value=.045;gate=ac.createGain();
   const comp=compN=ac.createDynamicsCompressor();comp.threshold.value=-27;comp.knee.value=8;comp.ratio.value=3.8;comp.attack.value=.004;comp.release.value=.18;
   const mk=mkN=ac.createGain();mk.gain.value=1.55;const lim=ac.createDynamicsCompressor();lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.08;
   anPre=ac.createAnalyser();anPre.fftSize=1024;pbuf=new Float32Array(1024);fbuf=new Uint8Array(anPre.frequencyBinCount);
@@ -802,9 +802,9 @@ function gateTick(now){if(!anPre)return;const c0=nsCfg(),t=ac.currentTime;
   const r=Math.sqrt(sq/N);
   /* presença de voz: quanta energia está entre 300 Hz e 3,4 kHz. Ronco grave e chiado agudo,
      fora dessa faixa, não abrem o gate sozinhos — só a voz de verdade abre */
-  let voice=1;if(anPre.getByteFrequencyData&&fbuf){anPre.getByteFrequencyData(fbuf);const bin=ac.sampleRate/anPre.fftSize;let vb=0,tb=0;
-    for(let i=1;i<fbuf.length;i++){const e=fbuf[i]*fbuf[i];tb+=e;const f=i*bin;if(f>=300&&f<=3400)vb+=e}
-    voice=tb>0?vb/tb:1}
+  let voice=1,hfRatio=0;if(anPre.getByteFrequencyData&&fbuf){anPre.getByteFrequencyData(fbuf);const bin=ac.sampleRate/anPre.fftSize;let vb=0,tb=0,hb=0;
+    for(let i=1;i<fbuf.length;i++){const e=fbuf[i]*fbuf[i];tb+=e;const f=i*bin;if(f>=300&&f<=3400)vb+=e;if(f>=6000)hb+=e}
+    voice=tb>0?vb/tb:1;hfRatio=tb>0?hb/tb:0}
   const open=Math.max(nf*c.gate,c.min||.6);
   /* ANTI-ECO: o som do vídeo já entra limpo e direto na gravação (gRecVid). Se o microfone
      também captar esse som saindo do alto-falante, ele entra de novo atrasado e vira eco.
@@ -823,6 +823,13 @@ function gateTick(now){if(!anPre)return;const c0=nsCfg(),t=ac.currentTime;
      mais fundo, e a cauda da frase já abaixa o ruído antes de fechar — é nesse trecho
      que o chiado aparecia junto da fala */
   const solo=mediaType!=='video'||vid.paused||vid.ended;
+  /* ANTI-CHIADO DINÂMICO (13/12/2026): o chiado é constante ATRÁS da voz, com o gate
+     aberto — fechar entre frases não basta. Medimos quanto do som está acima de 6 kHz
+     (onde o chiado mora e a voz quase não tem energia) e aprofundamos o corte nessa
+     faixa enquanto ele comenta com o vídeo pausado; fora disso volta ao nível do preset.
+     O ganho de saída menor (mk) evita o compressor levantar o chiado junto. */
+  if(hissF&&c0.gate){const extra=(solo&&talk)?clamp(hfRatio*22,0,7):0;
+    hissF.gain.setTargetAtTime((c.hiss||0)-extra,t,.05)}
   if(talk||(gOpen&&r>effClose)){if(talk)gHold=now;if(!gOpen){gOpen=true;gate.gain.setTargetAtTime(1,t,.012)}}
   else if((c0.gate||echoGuard)&&gOpen&&now-gHold>(echoGuard?170:(solo?220:(c.hold||380)))){gOpen=false;
     /* com o vídeo falando e você calado, o microfone fecha quase todo (3%): quem carrega o
