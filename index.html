@@ -460,11 +460,14 @@ const PRESETS=[P('Impacto','Anton','#ffffff','#000000',16,true,'none','pop'),P('
 const DEF={layout:'split',keyMode:'ia',fTol:60,fSize:60,fBorder:8,fShadow:true,fx:.5,fy:1,split:58,feather:14,facing:'user',swap:false,wm:true,wmSize:100,wmX:null,wmY:null,wmTimed:true,ns:'media',camQ:'1080',vZoom:100,cZoom:100,vX:0,vY:0,cX:0,cY:0,mirror:true,
  monVol:20,recVidVol:90,micVol:100,duck:true,duckLvl:'medio',voicePause:true,fullMain:'cam',pauseRosto:true,pipOn:true,pipX:.72,pipY:.36,pipW:42,pipShape:'round',pipBorder:true,pipAR:'auto',dest:false,smRep:true,stickers:[],autoSil:false,silLvl:'medio',mode:'sem',camId:'',micId:'',res:'1080',fmt:'9:16',cat:'todas',
  L:{on:true,text:'VOCÊ NÃO VAI\nACREDITAR NISSO 😳',font:'Anton',size:11,fill:'#ffffff',stroke:'#000000',strokeW:16,shadow:true,box:'none',boxColor:'#ff2d2d',upper:true,anim:'pop',loop:true,speed:100,hold:4,x:.5,y:.13}};
-/* cada nível ajusta a cadeia inteira: passa-alta, presença, passa-baixa (chiado), gate e compressor */
-const NS={desligada:{ns:false,agc:false,hp:10,gate:0,floor:1,lp:18000,pres:0,mud:0,comp:-14,ratio:2,mk:1.25,min:.6,hold:380,hint:'Som cru do microfone, sem filtro nenhum. Bom em lugar bem silencioso.'},
- leve:{ns:false,agc:false,hp:75,gate:2,floor:.18,lp:12000,pres:2,mud:-2,comp:-24,ratio:3,mk:1.6,min:.7,hold:420,hint:'Filtro do app: corta ronco e chiado e abaixa o fundo quando você não fala. Voz bem natural.'},
- media:{ns:true,agc:false,hp:85,gate:2.4,floor:.08,lp:10500,pres:2.5,mud:-3,comp:-26,ratio:3.5,mk:1.8,min:.6,hold:380,hint:'Recomendado. Filtro do celular + filtro do app: sua voz sai limpa, sem chiado e sem barulho entre as falas.'},
- forte:{ns:true,agc:false,hp:110,gate:3,floor:.03,lp:9000,pres:3,mud:-3.5,comp:-28,ratio:4,mk:2,min:.8,hold:320,hint:'Para lugar barulhento: corta forte o fundo entre as falas, sem deixar a voz abafada.'}};
+/* cada nível ajusta a cadeia inteira: passa-alta, presença, corte de chiado (hiss),
+   passa-baixa, gate e compressor. Voz limpa reforçada (13/12/2026, pedido do Alex:
+   comentando com o vídeo pausado estava saindo ruído junto da fala) — o Médio fecha
+   o fundo bem mais fundo entre as frases e corta o chiado sem abafar a voz. */
+const NS={desligada:{ns:false,agc:false,hp:10,gate:0,floor:1,lp:18000,pres:0,mud:0,hiss:0,comp:-14,ratio:2,mk:1.25,min:.6,hold:380,hint:'Som cru do microfone, sem filtro nenhum. Bom em lugar bem silencioso.'},
+ leve:{ns:true,agc:false,hp:80,gate:2.2,floor:.1,lp:11000,pres:2.2,mud:-2.5,hiss:-2,comp:-24,ratio:3,mk:1.5,min:.7,hold:360,hint:'Filtro do app: corta ronco e chiado e abaixa o fundo quando você não fala. Voz bem natural.'},
+ media:{ns:true,agc:false,hp:95,gate:2.8,floor:.03,lp:9200,pres:3,mud:-3.5,hiss:-5,comp:-27,ratio:3.8,mk:1.55,min:.7,hold:300,hint:'Recomendado. Voz limpa reforçada: filtro do celular + filtro do app cortam chiado e ruído de fundo, inclusive comentando com o vídeo pausado, e sua fala sai normal, sem abafar.'},
+ forte:{ns:true,agc:false,hp:115,gate:3.4,floor:.015,lp:8200,pres:3.2,mud:-4,hiss:-7,comp:-29,ratio:4.2,mk:1.7,min:.9,hold:260,hint:'Para lugar barulhento: corta forte o fundo e o chiado entre as falas, sem deixar a voz abafada.'}};
 const KEY='reactcam-v1';let stored={};try{stored=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
 const S={...DEF,...stored,L:{...DEF.L,...(stored.L||{})}};if(!S.nsV2){S.nsV2=1;S.ns='media'}if(!FW[S.L.font])S.L.font='Anton';
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},200)};
@@ -474,6 +477,9 @@ const nsCfg=()=>NS[S.ns]||NS.leve;
    (limpo + vazado atrasado = eco). Quem estava nesse padrão cai para Sem fone/baixinho uma
    vez; quem usa fone de verdade é só tocar em Com fone, que a escolha fica salva. */
 if(!S.echoV1){S.echoV1=1;if(S.mode==='fone'){S.mode='sem';S.monVol=Math.min(S.monVol??20,20)}save()}
+/* voz limpa reforçada (migração única): quem estava no Desligada/Leve cai para o
+   Médio novo, que é o que tira o ruído do comentário; depois é só trocar se quiser */
+if(!S.nsV3){S.nsV3=1;if(S.ns==='desligada'||S.ns==='leve')S.ns='media';save()}
 /* sem fone, o volume que você ouve tem teto de 35%: alto o bastante para acompanhar de
    perto, baixo o bastante para não vazar no microfone. O vídeo na gravação não muda. */
 const monEff=()=>S.mode==='sem'?Math.min(S.monVol,35):S.monVol;
@@ -728,17 +734,18 @@ function lettering(c,now){
   c.restore()}
 
 /* ---------- áudio: o que você ouve é separado do que é gravado ---------- */
-let ac,hp,gate,anPre,pbuf,fbuf,lpF,presF,mudF,compN,mkN,vSrc,gMon,gRecVid,gMic,dest,micSrc,an,abuf,anRef,rbuf,edSrc,edMon,edDest,edGain;
+let ac,hp,gate,anPre,pbuf,fbuf,lpF,presF,mudF,hissF,compN,mkN,vSrc,gMon,gRecVid,gMic,dest,micSrc,an,abuf,anRef,rbuf,edSrc,edMon,edDest,edGain;
 function audio(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();dest=ac.createMediaStreamDestination();
   gMon=ac.createGain();gRecVid=ac.createGain();gMic=ac.createGain();hp=ac.createBiquadFilter();hp.type='highpass';hp.Q.value=.7;
   /* voz limpa: tira o abafado, dá presença, corta o chiado, fecha o fundo entre as falas
      (com 45 ms de antecipação, para não comer o começo suave das palavras) e nivela o volume */
   const bq=(t,f,q,gn)=>{const b=ac.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;if(gn!=null)b.gain.value=gn;return b};
-  const mud=mudF=bq('peaking',250,1,-3),pres=presF=bq('peaking',3500,.9,2.5),lp=lpF=bq('lowpass',10500,.7),dl=ac.createDelay(.1);dl.delayTime.value=.045;gate=ac.createGain();
-  const comp=compN=ac.createDynamicsCompressor();comp.threshold.value=-26;comp.knee.value=8;comp.ratio.value=3.5;comp.attack.value=.004;comp.release.value=.2;
-  const mk=mkN=ac.createGain();mk.gain.value=1.8;const lim=ac.createDynamicsCompressor();lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.08;
+  const mud=mudF=bq('peaking',250,1,-3.5),pres=presF=bq('peaking',3500,.9,3),lp=lpF=bq('lowpass',9200,.7),
+    hiss=hissF=bq('peaking',7500,.7,-5),dl=ac.createDelay(.1);dl.delayTime.value=.045;gate=ac.createGain();
+  const comp=compN=ac.createDynamicsCompressor();comp.threshold.value=-27;comp.knee.value=8;comp.ratio.value=3.8;comp.attack.value=.004;comp.release.value=.18;
+  const mk=mkN=ac.createGain();mk.gain.value=1.55;const lim=ac.createDynamicsCompressor();lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.08;
   anPre=ac.createAnalyser();anPre.fftSize=1024;pbuf=new Float32Array(1024);fbuf=new Uint8Array(anPre.frequencyBinCount);
-  hp.connect(mud);mud.connect(pres);pres.connect(lp);lp.connect(anPre);lp.connect(dl);dl.connect(gate);gate.connect(comp);comp.connect(mk);mk.connect(lim);lim.connect(gMic);
+  hp.connect(mud);mud.connect(pres);pres.connect(lp);lp.connect(hiss);hiss.connect(anPre);hiss.connect(dl);dl.connect(gate);gate.connect(comp);comp.connect(mk);mk.connect(lim);lim.connect(gMic);
   an=ac.createAnalyser();an.fftSize=512;abuf=new Uint8Array(512);
   anRef=ac.createAnalyser();anRef.fftSize=1024;rbuf=new Float32Array(1024);gMon.connect(anRef);
   gMon.connect(ac.destination);gRecVid.connect(dest);gMic.connect(dest);gMic.connect(an);
@@ -747,11 +754,18 @@ function audio(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)(
 function edAudio(){audio();if(edSrc)return;edSrc=ac.createMediaElementSource(edVid);edEl=ac.createGain();edMon=ac.createGain();edGain=ac.createGain();edDest=ac.createMediaStreamDestination();edSrc.connect(edEl);edEl.connect(edMon);edMon.connect(ac.destination);edEl.connect(edGain);edGain.connect(edDest);vozSync()}
 /* SOM DO VÍDEO DE CIMA SEPARADO DO PLAYER: o áudio é decodificado uma vez e toca pelo WebAudio; o <video> toca MUDO.
    No iPhone, ligar o <video> no WebAudio (createMediaElementSource) faz o vídeo engasgar e congelar. Vídeo mudo roda liso. */
-let vBuf=null,vBS=null,vT0=0,vTok=0,vMES=false,vSync=0;
+let vBuf=null,vBS=null,vBG=null,vT0=0,vTok=0,vMES=false,vSync=0;
 function useMES(){if(vMES||!ac)return;vMES=true;vSrc=ac.createMediaElementSource(vid);vSrc.connect(gMon);vSrc.connect(gRecVid);vid.muted=false}
-function stopVA(){if(vBS){try{vBS.stop()}catch(e){}try{vBS.disconnect()}catch(e){}vBS=null}}
+/* fade curtinho ao pausar/voltar o som do vídeo: cortar seco dava estalo/ruído na
+   gravação bem na hora em que o Alex começa a comentar */
+function stopVA(){if(!vBS)return;const s=vBS,vg=vBG;vBS=null;vBG=null;
+  if(vg&&ac){vg.gain.cancelScheduledValues(ac.currentTime);vg.gain.setTargetAtTime(0,ac.currentTime,.008);
+    setTimeout(()=>{try{s.stop()}catch(e){}try{s.disconnect();vg.disconnect()}catch(e){}},45)}
+  else{try{s.stop()}catch(e){}try{s.disconnect()}catch(e){}}}
 function startVA(){stopVA();if(!vBuf||!ac||vid.paused)return;const off=vid.currentTime;if(off>=vBuf.duration-.02)return;
-  const s=ac.createBufferSource();s.buffer=vBuf;s.connect(gMon);s.connect(gRecVid);s.start(0,off);vBS=s;vT0=ac.currentTime-off}
+  const s=ac.createBufferSource(),vg=ac.createGain();s.buffer=vBuf;vg.gain.value=0;
+  s.connect(vg);vg.connect(gMon);vg.connect(gRecVid);s.start(0,off);
+  vg.gain.setTargetAtTime(1,ac.currentTime,.012);vBS=s;vBG=vg;vT0=ac.currentTime-off}
 async function loadVidAudio(f){const tok=++vTok;vBuf=null;stopVA();if(vMES){vid.muted=false;return}vid.muted=true;
   try{audio();const ab=await f.arrayBuffer();const b=await new Promise((res,rej)=>{const pr=ac.decodeAudioData(ab,res,rej);if(pr&&pr.then)pr.then(res,rej)});
     if(tok!==vTok)return;vBuf=b;if(!vid.paused)startVA()}
@@ -805,11 +819,16 @@ function gateTick(now){if(!anPre)return;const c0=nsCfg(),t=ac.currentTime;
   /* o piso de ruído só aprende no silêncio; durante a fala fica congelado, para o limiar
      não subir no meio da frase e começar a cortar a voz */
   if(r<nf)nf+=(r-nf)*.25;else if(!talk&&r<open)nf+=(r-nf)*.012;nf=clamp(nf,.12,14);
-  if(talk||(gOpen&&r>effClose)){if(talk)gHold=now;if(!gOpen){gOpen=true;gate.gain.setTargetAtTime(1,t,.008)}}
-  else if((c0.gate||echoGuard)&&gOpen&&now-gHold>(echoGuard?170:(c.hold||380))){gOpen=false;
+  /* comentando com o vídeo pausado (só o Alex falando): o fundo fecha mais rápido e
+     mais fundo, e a cauda da frase já abaixa o ruído antes de fechar — é nesse trecho
+     que o chiado aparecia junto da fala */
+  const solo=mediaType!=='video'||vid.paused||vid.ended;
+  if(talk||(gOpen&&r>effClose)){if(talk)gHold=now;if(!gOpen){gOpen=true;gate.gain.setTargetAtTime(1,t,.012)}}
+  else if((c0.gate||echoGuard)&&gOpen&&now-gHold>(echoGuard?170:(solo?220:(c.hold||380)))){gOpen=false;
     /* com o vídeo falando e você calado, o microfone fecha quase todo (3%): quem carrega o
        som do vídeo na gravação é a via limpa, não o vazamento do alto-falante */
-    gate.gain.setTargetAtTime(echoGuard?Math.min(c.floor,.03):c.floor,t,echoGuard?.05:.13)}
+    gate.gain.setTargetAtTime(echoGuard?Math.min(c.floor,.03):(solo?Math.min(c.floor,.02):c.floor),t,echoGuard?.05:(solo?.06:.13))}
+  else if(gOpen&&c0.gate&&solo){gate.gain.setTargetAtTime(.4,t,.06)}
   /* ducking: abaixa rápido e sem clique (~120 ms), espera 450 ms depois que você para
      (para não bombear entre uma palavra e outra) e volta suave (~450 ms) ao volume ajustado.
      O vazamento do vídeo no microfone não dispara a abaixada, porque o anti-eco acima já
@@ -840,7 +859,7 @@ function volumes(){if(!ac){vid.volume=monEff()/100;return}vid.volume=1;
   gMon.gain.setTargetAtTime(monEff()/100*duckF,t,.03);gRecVid.gain.setTargetAtTime(S.recVidVol/100*duckF,t,.03);
   gMic.gain.value=S.micVol/100;
   const c=nsCfg();hp.frequency.value=c.hp;
-  if(lpF){lpF.frequency.value=c.lp;presF.gain.value=c.pres;mudF.gain.value=c.mud;compN.threshold.value=c.comp;compN.ratio.value=c.ratio;mkN.gain.value=c.mk}}
+  if(lpF){lpF.frequency.value=c.lp;presF.gain.value=c.pres;mudF.gain.value=c.mud;if(hissF)hissF.gain.value=c.hiss||0;compN.threshold.value=c.comp;compN.ratio.value=c.ratio;mkN.gain.value=c.mk}}
 
 /* ---------- câmera ---------- */
 let stream,toastT;
@@ -854,7 +873,7 @@ async function startCamera(){audio();
      alto-falante e tira esse vazamento do microfone (antes só ligava no Sem fone, e quem
      gravava sem fone no modo Com fone ficava com o eco). Ganho automático desligado sempre,
      porque ele sobe o volume no silêncio e traz o ruído de fundo junto — quem nivela é o compressor */
-  const aud={deviceId:S.micId?{exact:S.micId}:undefined,echoCancellation:true,noiseSuppression:n.ns||S.mode==='sem',autoGainControl:false,channelCount:{ideal:1},sampleRate:{ideal:48000}};
+  const aud={deviceId:S.micId?{exact:S.micId}:undefined,echoCancellation:true,noiseSuppression:S.ns!=='desligada'||S.mode==='sem',voiceIsolation:{ideal:true},autoGainControl:false,channelCount:{ideal:1},sampleRate:{ideal:48000}};
   const tries=[{video:S.camId?{deviceId:{exact:S.camId},...sz}:{facingMode:S.facing,...sz},audio:aud},{video:true,audio:aud},{video:true,audio:true},{video:true,audio:false}];
   let err=null;stream=null;
   for(const c of tries){try{stream=await navigator.mediaDevices.getUserMedia(c);break}catch(e){err=e;if(e.name==='NotAllowedError'||e.name==='SecurityError')break}}
