@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#0b0c0f">
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>ReactCam</title>
@@ -196,6 +197,27 @@ button:active,.btn:active{transform:scale(.96);filter:none}
 .tools button[aria-pressed=true]{border-color:var(--accent);background:rgba(255,59,48,.14)}
 input[type=range]{accent-color:var(--accent)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ---- melhorias 22/12/2026: área segura, roteiro, marcar erro, medidor, capa, recuperação ---- */
+.safezone{position:absolute;inset:0;z-index:2;pointer-events:none}
+.safezone i{position:absolute;display:block;background:repeating-linear-gradient(135deg,rgba(255,59,48,.20) 0 8px,rgba(255,59,48,.07) 8px 16px);border:1px dashed rgba(255,90,80,.85);font:700 10px var(--body);font-style:normal;color:#ffd7d2;padding:3px 6px}
+.safezone .szTop{left:0;right:0;top:0;height:7%}
+.safezone .szBtns{right:0;top:42%;width:17%;height:40%;writing-mode:vertical-rl}
+.safezone .szCap{left:0;bottom:0;width:80%;height:19%}
+.tele{position:absolute;left:7%;right:7%;top:9%;height:24%;z-index:3;pointer-events:none;overflow:hidden;border-radius:14px;background:rgba(0,0,0,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
+.tele.baixo{top:auto;bottom:16%}
+.tele div{position:absolute;left:12px;right:12px;top:0;font:700 19px/1.45 var(--body);color:#fff;text-shadow:0 1px 6px #000;white-space:pre-wrap}
+.recTools{position:absolute;top:52px;left:10px;z-index:4;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.recTools button{padding:8px 12px;font-size:13px;font-weight:700;background:rgba(160,20,20,.82);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px}
+.talkBadge{padding:5px 10px;border-radius:99px;background:rgba(0,0,0,.62);border:1px solid rgba(255,255,255,.25);font:600 12.5px var(--body);color:#fff;pointer-events:none}
+.recover{position:fixed;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:80;background:var(--panel);border:1px solid var(--accent);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 18px 40px -14px #000}
+.recover b{font-size:16px}.recover p{margin:0;color:var(--muted);font-size:13.5px}
+.marksBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:rgba(255,59,48,.10);border:1px solid rgba(255,59,48,.45);border-radius:12px;padding:8px 10px;font-size:13.5px}
+.marksBar button{padding:8px 11px;font-size:13px}
+.tlMarks{position:absolute;left:0;right:0;top:18px;height:54px;pointer-events:none;z-index:3}
+.tlMarks i{position:absolute;top:0;height:54px;background:rgba(255,40,30,.45);border-left:2px solid #ff3b30;border-right:2px solid #ff3b30;border-radius:4px}
+#coverModal .sheet{overflow-y:auto}
+.coverCv{width:min(100%,300px);flex:none;aspect-ratio:9/16;margin:0 auto;display:block;border-radius:14px;background:#000}
+input[type=text]{width:100%;background:var(--field);color:var(--fg);border:1px solid var(--line);border-radius:11px;padding:10px 12px;font:16px var(--body);min-width:0}
 </style>
 </head>
 <body>
@@ -222,6 +244,9 @@ input[type=range]{accent-color:var(--accent)}
       <video id="cam" class="srcvid" playsinline muted></video>
       <canvas id="out" width="1080" height="1920"></canvas>
       <div id="guide" class="guide"></div>
+      <div id="safezone" class="safezone" hidden><i class="szTop">Instagram cobre: topo</i><i class="szBtns">botões</i><i class="szCap">legenda</i></div>
+      <div id="tele" class="tele" hidden><div id="teleTxt"></div></div>
+      <div id="recTools" class="recTools" hidden><button id="markBtn">⚠ Marcar erro</button><span id="talkBadge" class="talkBadge">Você falando: 0%</span></div>
       <div id="recBadge" class="rec" hidden><i></i><span id="recTime">00:00</span></div>
       <div id="toast" class="toast"></div>
       <button id="pipQuick" class="pipq" hidden>▣ Esconder janela</button>
@@ -269,6 +294,7 @@ input[type=range]{accent-color:var(--accent)}
         <label class="check"><input id="wmTimed" type="checkbox"> Quando só eu falo, no meio e no final (não o vídeo todo)</label>
         <label class="ctl">Tamanho da marca<span id="wmSizeV" class="val">100%</span><input id="wmSize" type="range" min="40" max="200" step="5"></label>
         <div class="row"><button id="wmReset">Voltar a marca para o lugar automático</button></div>
+        <p class="hint">Ela fica mais baixa, à esquerda e logo acima da faixa da legenda, fora do topo e da coluna de botões do Instagram. Quer em outro lugar? Arraste na prévia.</p>
         <p class="hint">Ela fica em destaque onde você aparece — você embaixo, ela embaixo; você em cima, ela em cima. Quer em outro lugar? <b>Arraste a marca na prévia</b> e use a <b>pinça em cima dela</b> para aumentar ou diminuir. Toque duas vezes nela para voltar a seguir você sozinha. Gravando, ela entra <b>quando só você está falando</b> (vídeo pausado, sua abertura e seu fechamento) e por uns segundos <b>no meio</b> e <b>no final</b> do vídeo original, entrando e saindo suave; na prévia ela fica visível para você posicionar.</p>
       </div>
 
@@ -308,6 +334,14 @@ input[type=range]{accent-color:var(--accent)}
         <label class="ctl">Zoom do vídeo<span id="vZoomV" class="val">1.00×</span><input id="vZoom" type="range" min="50" max="300" step="1"></label>
         <label class="ctl" id="cZoomRow">Zoom da câmera<span id="cZoomV" class="val">1.00×</span><input id="cZoom" type="range" min="50" max="300" step="1"></label>
         <div class="row"><label class="check grow"><input id="mirror" type="checkbox"> Espelhar câmera</label><button id="recenter">Centralizar</button></div>
+        <p class="label">Área segura do Instagram</p>
+        <label class="check"><input id="safeOn" type="checkbox"> Mostrar na prévia o que o Reels costuma cobrir</label>
+        <p class="hint">Faixas vermelhas aproximadas do topo, dos botões da direita e da legenda. É só na prévia: não sai no vídeo gravado.</p>
+        <p class="label">Roteiro na tela</p>
+        <label class="field">Seus tópicos (um por linha)<textarea id="scriptTxt" rows="4" placeholder="Gancho&#10;História&#10;Ensinamento&#10;Pergunta final"></textarea></label>
+        <label class="check"><input id="scriptOn" type="checkbox"> Rolar o roteiro perto da câmera</label>
+        <label class="ctl">Velocidade do roteiro<span id="scriptSpeedV" class="val">40</span><input id="scriptSpeed" type="range" min="10" max="110" step="5"></label>
+        <p class="hint">O roteiro rola por cima da prévia, perto da câmera, e <b>não sai no vídeo</b>.</p>
       </div>
 
       <div class="pane" data-pane="audio" hidden>
@@ -326,6 +360,8 @@ input[type=range]{accent-color:var(--accent)}
         <p class="label">Redução de ruído do microfone</p>
         <div id="nsSeg" class="seg seg4"><button data-ns="desligada">Desligada</button><button data-ns="leve">Leve</button><button data-ns="media">Média</button><button data-ns="forte">Forte</button></div>
         <p id="nsHint" class="hint"></p>
+        <p class="label">Medidor de comentário</p>
+        <p class="hint" id="talkInfo">Gravando, o app mostra quanto do vídeo é você falando. O resultado fica guardado em cada gravação, na aba Vídeos.</p>
       </div>
 
       <div class="pane" data-pane="camera" hidden>
@@ -348,6 +384,8 @@ input[type=range]{accent-color:var(--accent)}
 
       <div class="pane" data-pane="videos" hidden>
         <label class="btn">✂️ Abrir um vídeo da galeria para editar<input id="edFile" type="file" accept="video/*" hidden></label>
+        <button id="coverBtn">🖼 Capa do Reels (quadro atual da prévia)</button>
+        <p class="hint">Capa: escolha o quadro, ponha o título e salve a imagem. Numa gravação, abra o editor, pare a agulha no quadro que quer e toque em Capa lá embaixo.</p>
         <ul id="takes" class="takes"></ul>
         <p class="hint">Toque numa gravação para abrir o editor: cortar com a agulha, tirar silêncios, limpar a voz e pôr legenda. Toque em Salvar para guardar no celular. As gravações ficam guardadas aqui mesmo se você fechar o app, até você excluir.</p>
       </div>
@@ -376,7 +414,8 @@ input[type=range]{accent-color:var(--accent)}
     <header><button id="edClose" class="ghost">✕</button><h2 id="edTitle">Gravação</h2><button id="edSave" class="primary">Salvar</button></header>
     <div class="edPlayer"><video id="edVid" playsinline></video><canvas id="capCv"></canvas></div>
     <div class="edBar"><button id="edUndo" class="ic" aria-label="Desfazer" disabled>↶</button><span class="tc"><b id="tCurE">0:00.0</b> / <span id="tTotE">0:00.0</span></span><button id="edPlay" class="ic play" aria-label="Play">▶</button><span class="tc r" id="edZoomTip">pinça = zoom</span></div>
-    <div id="tl" class="tl"><div id="tlIn" class="tlIn"><div id="tlRuler" class="ruler"></div><div id="tlClips" class="clips"></div><div id="tlCaps" class="capsRow"></div></div><div class="needle"></div></div>
+    <div id="tl" class="tl"><div id="tlIn" class="tlIn"><div id="tlRuler" class="ruler"></div><div id="tlClips" class="clips"></div><div id="tlMarks" class="tlMarks"></div><div id="tlCaps" class="capsRow"></div></div><div class="needle"></div></div>
+    <div id="edMarksBar" class="marksBar" hidden><span id="edMarksTxt" class="grow"></span><button id="edCutMarks" class="primary">Cortar os marcados</button><button id="edClearMarks">Limpar marcas</button></div>
     <div class="tools">
       <button id="edSplit"><span><svg class="ico" aria-hidden="true"><use href="#i-cut"/></svg></span>Dividir</button>
       <button id="edDel"><span><svg class="ico" aria-hidden="true"><use href="#i-del"/></svg></span>Apagar</button>
@@ -400,7 +439,8 @@ input[type=range]{accent-color:var(--accent)}
         <p id="vozHint" class="hint">Tira chiado, vento e barulho de fundo, deixa a voz mais clara e com volume igual. Funciona com o microfone do próprio celular; o microfone externo é opcional.</p>
       </div>
       <div data-ep="cap" hidden>
-        <div class="row"><button id="capGen" class="primary grow">✨ Legenda automática</button><button id="capAdd">＋ Aqui</button></div>
+        <div class="row"><button id="capGen" class="primary grow">✨ Legenda automática (em teste)</button><button id="capAdd">＋ Aqui</button><button id="capSrt">Baixar .srt</button></div>
+        <p class="hint">Em teste: o app escuta o vídeo no próprio aparelho (na 1ª vez baixa o reconhecimento de voz, use Wi-Fi). Se não reconhecer a fala, ele avisa e não inventa legenda. Confira o texto antes de exportar; o .srt sai das legendas geradas.</p>
         <label class="check"><input id="capOn" type="checkbox" checked> Mostrar legenda no vídeo</label>
         <div id="capTpl" class="tplGrid"></div>
         <label class="ctl">Tamanho<span id="capSizeV" class="val"></span><input id="capSize" type="range" min="50" max="180" step="5"></label>
@@ -409,7 +449,24 @@ input[type=range]{accent-color:var(--accent)}
         <ul id="capList" class="capList"></ul>
       </div>
     </div>
-    <div class="row edFoot"><button id="edDelete" class="danger">Excluir gravação</button><a id="edDownload" class="btn" hidden>Baixar</a></div>
+    <div class="row edFoot"><button id="edDelete" class="danger">Excluir gravação</button><span id="edTalk" class="hint grow"></span><button id="edCover">🖼 Capa</button><a id="edDownload" class="btn" hidden>Baixar</a></div>
+  </div>
+</div>
+
+<div id="recover" class="recover" hidden>
+  <b>Gravação interrompida encontrada</b>
+  <p id="recoverTxt"></p>
+  <div class="row"><button id="recoverYes" class="primary grow">Recuperar gravação</button><button id="recoverNo" class="danger">Descartar</button></div>
+</div>
+
+<div id="coverModal" class="modal" hidden>
+  <div class="sheet">
+    <header><button id="coverClose" class="ghost">✕</button><h2>Capa do Reels</h2><button id="coverSave" class="primary">Salvar imagem</button></header>
+    <canvas id="coverCv" class="coverCv" width="1080" height="1920"></canvas>
+    <label class="field">Título da capa<input id="coverTitle" type="text" maxlength="90" placeholder="Ex.: Ele fez isso e ela voltou"></label>
+    <label class="field">Título fica<select id="coverPos"><option value="baixo">Embaixo</option><option value="meio">No meio</option><option value="topo">No topo</option></select></label>
+    <div class="row"><button id="coverFrame" class="grow">Usar o quadro atual</button></div>
+    <p class="hint">Para escolher outro quadro de uma gravação: feche aqui, arraste a agulha do editor até o quadro e toque em Capa de novo. Salvar imagem guarda a capa no celular (Fotos/Arquivos, pelo compartilhar).</p>
   </div>
 </div>
 
@@ -458,7 +515,7 @@ const PRESETS=[P('Impacto','Anton','#ffffff','#000000',16,true,'none','pop'),P('
 
 /* ---------- estado salvo ---------- */
 const DEF={layout:'split',keyMode:'ia',fTol:60,fSize:60,fBorder:8,fShadow:true,fx:.5,fy:1,split:58,feather:14,facing:'user',swap:false,wm:true,wmSize:100,wmX:null,wmY:null,wmTimed:true,ns:'media',camQ:'1080',vZoom:100,cZoom:100,vX:0,vY:0,cX:0,cY:0,mirror:true,
- monVol:20,recVidVol:90,micVol:100,duck:true,duckLvl:'medio',voicePause:true,fullMain:'cam',pauseRosto:true,pipOn:true,pipX:.72,pipY:.36,pipW:42,pipShape:'round',pipBorder:true,pipAR:'auto',dest:false,smRep:true,stickers:[],autoSil:false,silLvl:'medio',mode:'sem',camId:'',micId:'',res:'1080',fmt:'9:16',cat:'todas',
+ monVol:20,recVidVol:90,micVol:100,duck:true,duckLvl:'medio',voicePause:true,safe:true,script:'',scriptOn:false,scriptSpeed:40,fullMain:'cam',pauseRosto:true,pipOn:true,pipX:.72,pipY:.36,pipW:42,pipShape:'round',pipBorder:true,pipAR:'auto',dest:false,smRep:true,stickers:[],autoSil:false,silLvl:'medio',mode:'sem',camId:'',micId:'',res:'1080',fmt:'9:16',cat:'todas',
  L:{on:true,text:'VOCÊ NÃO VAI\nACREDITAR NISSO 😳',font:'Anton',size:11,fill:'#ffffff',stroke:'#000000',strokeW:16,shadow:true,box:'none',boxColor:'#ff2d2d',upper:true,anim:'pop',loop:true,speed:100,hold:4,x:.5,y:.13}};
 /* cada nível ajusta a cadeia inteira: passa-alta, presença, corte de chiado (hiss),
    passa-baixa, gate e compressor. Voz limpa reforçada (13/12/2026, pedido do Alex:
@@ -480,6 +537,9 @@ if(!S.echoV1){S.echoV1=1;if(S.mode==='fone'){S.mode='sem';S.monVol=Math.min(S.mo
 /* voz limpa reforçada (migração única): quem estava no Desligada/Leve cai para o
    Médio novo, que é o que tira o ruído do comentário; depois é só trocar se quiser */
 if(!S.nsV3){S.nsV3=1;if(S.ns==='desligada'||S.ns==='leve')S.ns='media';save()}
+/* marca d'água mais baixa (22/12/2026): volta uma vez ao lugar automático novo,
+   à esquerda e fora do topo/botões do Instagram; depois é só arrastar se quiser */
+if(!S.wmLowV1){S.wmLowV1=1;S.wmX=S.wmY=null;save()}
 /* sem fone, o volume que você ouve tem teto de 35%: alto o bastante para acompanhar de
    perto, baixo o bastante para não vazar no microfone. O vídeo na gravação não muda. */
 const monEff=()=>S.mode==='sem'?Math.min(S.monVol,35):S.monVol;
@@ -615,8 +675,8 @@ function drawWatermark(c){if(!S.wm){wmBox=null;return}const alpha=wmAlpha();if(a
      divisão, colada nele — acima da divisão cobriria a boca/queixo quando ele grava de
      perto. Janela por cima (PiP): colada embaixo da janelinha dele. */
   const rostoCheio=typeof rostoOn!=='undefined'&&rostoOn&&mediaType==='video';
-  let x=(W-bw)/2,y=H-Math.max(H*.13,165*k)-bh;
-  if(!rostoCheio&&S.layout==='split'&&S.swap)y=topPct()/100*H+22*k;
+  let x=28*k,y=H-Math.max(H*.205,300*k)-bh;
+  if(!rostoCheio&&S.layout==='split'&&S.swap)y=topPct()/100*H+H*.04;
   else if(!rostoCheio&&S.layout==='full'&&S.fullMain==='vid'&&S.pipOn&&pipBox){
     x=clamp(pipBox.x+pipBox.w/2-bw/2,24*k,W-bw-24*k);
     y=pipBox.y+pipBox.h+18*k;if(y+bh>H-24*k)y=pipBox.y-bh-18*k;y=clamp(y,24*k,H-bh-24*k)}
@@ -840,6 +900,7 @@ function gateTick(now){if(!anPre)return;const c0=nsCfg(),t=ac.currentTime;
      (para não bombear entre uma palavra e outra) e volta suave (~450 ms) ao volume ajustado.
      O vazamento do vídeo no microfone não dispara a abaixada, porque o anti-eco acima já
      só deixa passar como fala o que estiver acima do vazamento esperado */
+  if(typeof recTalkTick==='function')recTalkTick(now,talk);
   const duckTalk=talk;
   if(S.duck!==false&&duckTalk){duckLast=now;
     if(!duckOn){duckOn=true;duckF=DUCK[S.duckLvl]||DUCK.medio;duckApply(.04)}}
@@ -951,7 +1012,9 @@ function sync(){
   for(const id in LSL){const[k,f]=LSL[id];$(id).value=S.L[k];$(id+'V').textContent=f(S.L[k])}
   for(const id in LIN)if(document.activeElement!==$(id))$(id).value=S.L[LIN[id]];
   for(const id in LCK)$(id).checked=!!S.L[LCK[id]];
-  $('mirror').checked=S.mirror;$('wmOn').checked=S.wm!==false;$('wmTimed').checked=S.wmTimed!==false;$('fmt').value=S.fmt;$('res').value=S.res;$('camQ').value=S.camQ;
+  $('mirror').checked=S.mirror;$('safeOn').checked=S.safe!==false;$('safezone').hidden=S.safe===false;
+  if(document.activeElement!==$('scriptTxt'))$('scriptTxt').value=S.script||'';$('scriptOn').checked=!!S.scriptOn;$('scriptSpeed').value=S.scriptSpeed||40;$('scriptSpeedV').textContent=S.scriptSpeed||40;syncTele();
+  $('wmOn').checked=S.wm!==false;$('wmTimed').checked=S.wmTimed!==false;$('fmt').value=S.fmt;$('res').value=S.res;$('camQ').value=S.camQ;
   $('modeFone').setAttribute('aria-pressed',S.mode==='fone');$('silAuto').hidden=S.mode!=='fone';$('modeSem').setAttribute('aria-pressed',S.mode==='sem');
   $('audioHint').textContent=S.mode==='sem'?'Sem fone (anti-eco ligado): o som que você ouve fica baixinho, no máximo 35%, e o microfone fecha quando só o vídeo está falando — assim o vídeo não é gravado duas vezes e não dá eco. Na gravação ele continua alto e limpo. Vai usar fone? Toque em Com fone.':'Com fone: o áudio do vídeo entra limpo na gravação, separado do que sai no seu fone. Está sem fone? Toque em Sem fone para não dar eco.';
   $('ordVid').setAttribute('aria-pressed',!S.swap);$('ordCam').setAttribute('aria-pressed',!!S.swap);
@@ -1066,32 +1129,42 @@ function recorder(st,w,h){const m=window.MediaRecorder?.isTypeSupported?(MIMES.f
 const isRec=()=>rec&&rec.state==='recording';
 function startRec(){audio();if(!window.MediaRecorder){status('Este navegador não grava vídeo. Use Chrome ou Safari atualizados.',true);return}
   const st=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);const R=rec=recorder(st,W,H),C=chunks=[],T0=Date.now();
-  R.ondataavailable=e=>{if(e.data.size)C.push(e.data)};
+  recMarks=[];talkMs=0;talkLast=0;lastTalkAt=0;recSession='s'+T0;let chunkI=0;
+  R.ondataavailable=e=>{if(e.data.size){C.push(e.data);partialSave(recSession,chunkI++,e.data,R.mimeType||'video/webm',(Date.now()-T0)/1000)}};
   const LV=lvRec={t0:performance.now(),t:[],v:[]};
-  R.onstop=()=>{st.getVideoTracks().forEach(t=>t.stop());lvRec=null;const t=addTake(new Blob(C,{type:R.mimeType||'video/webm'}),(Date.now()-T0)/1000,'',LV.t.length>20?{t:LV.t,v:LV.v}:null);
+  R.onstop=()=>{st.getVideoTracks().forEach(t=>t.stop());lvRec=null;const secs=(Date.now()-T0)/1000;
+    const t=addTake(new Blob(C,{type:R.mimeType||'video/webm'}),secs,'',LV.t.length>20?{t:LV.t,v:LV.v}:null,
+      {marks:recMarks.map(m=>({a:m.a,b:Math.min(m.b,secs)})),talkPct:secs>0?Math.round(clamp(talkMs/1000/secs,0,1)*100):null});
+    partialClear(recSession);recSession='';
     if(S.autoSil&&S.mode==='fone'&&t.lv){openEditor(t).then(()=>removeSil(true))}};
   restart();txtGone=false;awake(true);rec.start(1000);recT0=Date.now();LV.t0=performance.now();$('fmt').disabled=$('res').disabled=true;
-  $('recBadge').hidden=false;$('recBtn').classList.add('on');$('recLabel').textContent='Parar';
+  $('recBadge').hidden=false;$('recTools').hidden=false;$('markBtn').textContent='⚠ Marcar erro';$('talkBadge').textContent='Você falando: 0%';
+  $('recBtn').classList.add('on');$('recLabel').textContent='Parar';
   recIv=setInterval(()=>$('recTime').textContent=fmt((Date.now()-recT0)/1000).padStart(5,'0'),250)}
 function stopRec(){vpResume=false;if(rec&&rec.state!=='inactive')rec.stop();clearInterval(recIv);awake(false);$('fmt').disabled=$('res').disabled=false;
-  $('recBadge').hidden=true;$('recBtn').classList.remove('on');$('recLabel').textContent='Gravar';$('recTime').textContent='00:00'}
+  $('recBadge').hidden=true;$('recTools').hidden=true;$('recBtn').classList.remove('on');$('recLabel').textContent='Gravar';$('recTime').textContent='00:00'}
 /* ---------- gravações guardadas no aparelho ---------- */
-let dbP=null;const DB=()=>dbP||(dbP=new Promise((res,rej)=>{try{const q=indexedDB.open('reactcam',1);q.onupgradeneeded=()=>q.result.createObjectStore('takes',{keyPath:'id'});q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}}));
-const dbDo=(mode,fn)=>DB().then(d=>new Promise((res,rej)=>{const tx=d.transaction('takes',mode),st=tx.objectStore('takes'),q=fn(st);tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>rej(tx.error)})).catch(()=>null);
-const dbPut=t=>dbDo('readwrite',st=>st.put({id:t.id,title:t.title,blob:t.blob,secs:t.secs,ext:t.ext,file:t.file,lv:t.lv||null,words:t.words||null}));
+let dbP=null;const DB=()=>dbP||(dbP=new Promise((res,rej)=>{try{const q=indexedDB.open('reactcam',2);
+  q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('takes'))d.createObjectStore('takes',{keyPath:'id'});
+    if(!d.objectStoreNames.contains('partial'))d.createObjectStore('partial',{keyPath:'id'})};
+  q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}}));
+const dbDo=(mode,fn,store='takes')=>DB().then(d=>new Promise((res,rej)=>{const tx=d.transaction(store,mode),st=tx.objectStore(store),q=fn(st);tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>rej(tx.error)})).catch(()=>null);
+const dbPut=t=>dbDo('readwrite',st=>st.put({id:t.id,title:t.title,blob:t.blob,secs:t.secs,ext:t.ext,file:t.file,lv:t.lv||null,words:t.words||null,marks:t.marks||[],talkPct:t.talkPct??null}));
 const dbDel=id=>dbDo('readwrite',st=>st.delete(id));
 async function dbLoad(){const all=await dbDo('readonly',st=>st.getAll());if(!all||!all.length)return;
   all.sort((a,b)=>b.id-a.id).forEach(o=>{if(!takes.some(t=>t.id===o.id))takes.push({...o,url:URL.createObjectURL(o.blob)})});takes.sort((a,b)=>b.id-a.id);
   takeN=Math.max(takeN,...takes.map(t=>t.id));renderTakes()}
-function addTake(blob,secs,title,lv){takeN++;const ext=blob.type.includes('webm')?'webm':'mp4',d=new Date(),z=n=>String(n).padStart(2,'0');
-  const t={id:takeN,title:title||`Gravação ${takeN}`,blob,url:URL.createObjectURL(blob),secs,ext,lv:lv||null,
+function addTake(blob,secs,title,lv,meta){takeN++;const ext=blob.type.includes('webm')?'webm':'mp4',d=new Date(),z=n=>String(n).padStart(2,'0');
+  const t={id:takeN,title:title||`Gravação ${takeN}`,blob,url:URL.createObjectURL(blob),secs,ext,lv:lv||null,marks:meta?.marks||[],talkPct:meta?.talkPct??null,
     file:`react-${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}${title?'-editado':''}.${ext}`};
   takes.unshift(t);dbPut(t);renderTakes();status(`${t.title} pronta! Está na aba Vídeos.`);return t}
 function renderTakes(){const ul=$('takes');ul.innerHTML='';
   if(!takes.length){const li=document.createElement('li');li.className='empty';li.textContent='Suas gravações aparecem aqui.';ul.appendChild(li);return}
   takes.forEach(t=>{const li=document.createElement('li'),b=document.createElement('button');b.className='open';
     b.innerHTML=`<span class="ic">▶</span><span class="meta"></span><span class="cut">✂ Cortar</span>`;
-    const m=b.querySelector('.meta');m.textContent=t.title;const sm=document.createElement('small');sm.textContent=`${fmt(t.secs)} · ${(t.blob.size/1048576).toFixed(1)} MB · ${t.ext.toUpperCase()}`;m.appendChild(sm);
+    const m=b.querySelector('.meta');m.textContent=t.title;const sm=document.createElement('small');
+    sm.textContent=`${fmt(t.secs)} · ${(t.blob.size/1048576).toFixed(1)} MB · ${t.ext.toUpperCase()}`+(t.talkPct!=null?` · você falando ${t.talkPct}%`:'')+(t.marks?.length?` · ⚠ ${t.marks.length} erro(s) marcado(s)`:'');
+    m.appendChild(sm);
     b.onclick=()=>openEditor(t);const s=document.createElement('button');s.className='dl';s.textContent='Salvar';s.onclick=()=>saveTake(t);li.append(b,s);ul.appendChild(li)})}
 $('recBtn').onclick=()=>{if(!stream)return startCamera();isRec()?stopRec():startRec()};
 addEventListener('beforeunload',e=>{if(isRec()){e.preventDefault();e.returnValue=''}});
@@ -1177,7 +1250,8 @@ function renderTL(){const T=total(),P=ed.pps,h=half();tlIn.style.width=(T*P+2*h)
   ed.segs.forEach((p,i)=>{const d=document.createElement('div');d.className='clip'+(i===ed.sel?' sel':'');d.dataset.i=i;
     d.style.left=(h+o*P)+'px';d.style.width=Math.max(4,(p.b-p.a)*P-2)+'px';d.innerHTML='<b class="hd l" data-s="a"></b><b class="hd r" data-s="b"></b>';cl.appendChild(d);o+=p.b-p.a});
   const ru=$('tlRuler');ru.innerHTML='';const st=P>=90?1:P>=40?2:P>=20?5:10;for(let s=0;s<=T+.01;s+=st){const i=document.createElement('i');i.style.left=(h+s*P)+'px';i.textContent=fmt(s);ru.appendChild(i)}
-  renderCapRow();paintThumbs();$('tTotE').textContent=fmt1(T);$('edSave').textContent=needsExport()?'Exportar':'Salvar'}
+  renderCapRow();paintThumbs();if(typeof renderMarks==='function')renderMarks();
+  $('tTotE').textContent=fmt1(T);$('edSave').textContent=needsExport()?'Exportar':'Salvar'}
 function renderCapRow(){const r=$('tlCaps');r.innerHTML='';if(!capsOn())return;const h=half(),P=ed.pps;
   capChunks().forEach(c=>{const k=segAt(c.a);if(k<0)return;const i=document.createElement('i'),o=outT(c.a);i.style.left=(h+o*P)+'px';
     i.style.width=Math.max(10,(Math.min(c.b,ed.segs[k].b)-c.a)*P-2)+'px';i.textContent=c.words.map(w=>w.w).join(' ');i.onclick=()=>{edVid.pause();seekOut(o+.01)};r.appendChild(i)})}
@@ -1223,7 +1297,7 @@ $('edDelete').onclick=()=>{const b=$('edDelete');if(!b.classList.contains('confi
 /* painéis: silêncios, voz, legendas */
 $$('.tools button[data-p]').forEach(b=>b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';$$('.tools button[data-p]').forEach(x=>x.removeAttribute('aria-pressed'));
   $('edPanel').hidden=!on;if(on){b.setAttribute('aria-pressed','true');$$('#edPanel [data-ep]').forEach(d=>d.hidden=d.dataset.ep!==b.dataset.p)}});
-const busyUI=on=>{['edPlay','edSplit','edDel','edSil','edVoz','edCap','edDelete','edClose','silBtn','silLvl','capGen','capAdd'].forEach(id=>$(id).disabled=on);$('edUndo').disabled=on||!ed.undo.length};
+const busyUI=on=>{['edPlay','edSplit','edDel','edSil','edVoz','edCap','edDelete','edClose','silBtn','silLvl','capGen','capAdd','capSrt','edCover','edCutMarks','edClearMarks'].forEach(id=>{const el=$(id);if(el)el.disabled=on});$('edUndo').disabled=on||!ed.undo.length};
 const base=()=>ed.take.title.replace(/ \((cortada|sem silêncios|editada)\)$/,'');
 const prog=(txt,pc)=>{$('edProg').hidden=false;$('edProgTxt').textContent=txt;$('edProgBar').style.width=(pc||0)+'%'};
 async function exportParts(parts,title,doneMsg){if(ed.busy){ed.cancel=true;return}
@@ -1423,6 +1497,222 @@ async function saveTake(t){const f=new File([t.blob],t.file,{type:t.ext==='mp4'?
 $('edSave').onclick=()=>{if(ed.busy){ed.cancel=true;return}if(!ed.take)return;
   if(needsExport())exportParts(ed.segs.map(p=>({...p})),`${base()} (editada)`,len=>`Pronto! Vídeo com ${fmt1(len)}. Toque em Salvar para guardar no celular.`);else saveTake(ed.take)};
 
+/* ---------- melhorias 22/12/2026 (pedido do Alex, no app instalado) ----------
+   área segura do Instagram · proteção/recuperação da gravação · roteiro na tela ·
+   capa do Reels · marcar erro · medidor de comentário · legenda .srt.
+   Tudo aditivo: nada aqui muda a gravação, o áudio ou o editor que já funcionavam.
+   Área segura e roteiro são camadas DOM por cima da prévia: NÃO entram no canvas,
+   então não saem no vídeo. */
+let recMarks=[],talkMs=0,talkLast=0,lastTalkAt=0,talkBadgeT=0,recSession='';
+
+/* medidor de comentário: reaproveita a detecção de voz do gate (anti-eco incluso).
+   Conta a fala com uma folga de 450 ms entre palavras, para a frase não picar. */
+function recTalkTick(now,talk){
+  if(!isRec()){talkLast=0;return}
+  if(talk)lastTalkAt=now;
+  const falando=talk||(lastTalkAt&&now-lastTalkAt<450);
+  if(talkLast&&falando)talkMs+=Math.min(120,now-talkLast);
+  talkLast=now;
+  if(now-talkBadgeT>500){talkBadgeT=now;const secs=Math.max(1,(Date.now()-recT0)/1000);
+    const pc=Math.round(clamp(talkMs/1000/secs,0,1)*100);
+    $('talkBadge').textContent=`Você falando: ${pc}%`;
+    $('talkInfo').textContent=`Nesta gravação, até agora: você falando ${pc}% do tempo. O resultado fica guardado em cada gravação, na aba Vídeos.`}}
+
+/* marcar erro: um toque marca o trecho em volta do momento (2,5 s antes até 1,5 s
+   depois, porque a gente percebe o erro logo depois de falar). No editor o trecho
+   fica vermelho e ele decide se corta. */
+$('markBtn').onclick=()=>{if(!isRec())return;const t=(Date.now()-recT0)/1000;
+  const m={a:Math.max(0,t-2.5),b:t+1.5};
+  const last=recMarks[recMarks.length-1];
+  if(last&&m.a<=last.b)last.b=Math.max(last.b,m.b);else recMarks.push(m);
+  $('markBtn').textContent=`⚠ Marcar erro (${recMarks.length})`;
+  status(`Erro marcado em ${fmt(t)}. No editor ele aparece em vermelho para você decidir o corte.`);
+  partialMeta()};
+
+/* proteção da gravação: cada pedaço de 1 s é guardado no aparelho (IndexedDB)
+   enquanto grava. Se o app fechar no meio, ao reabrir ele oferece recuperar.
+   Terminou normal, os pedaços são apagados. Falha aqui nunca trava a gravação. */
+function partialSave(session,i,blob,mime,secs){
+  if(!session)return;
+  dbDo('readwrite',st=>st.put({id:session+'-'+String(i).padStart(6,'0'),session,i,blob,mime,secs}),'partial');
+  partialMeta(secs,mime)}
+function partialMeta(secs,mime){
+  if(!recSession)return;
+  dbDo('readwrite',st=>st.put({id:recSession+'-meta',session:recSession,meta:true,
+    secs:secs??(Date.now()-recT0)/1000,mime:mime||'',marks:recMarks,talkMs}),'partial')}
+async function partialClear(session){
+  if(!session)return;const all=await dbDo('readonly',st=>st.getAll(),'partial');if(!all)return;
+  for(const o of all)if(o.session===session)await dbDo('readwrite',st=>st.delete(o.id),'partial')}
+let partialFound=null;
+async function checkPartial(){
+  if(isRec())return;
+  const all=await dbDo('readonly',st=>st.getAll(),'partial');
+  if(!all||!all.length)return;
+  const bySession={};
+  for(const o of all)(bySession[o.session]=bySession[o.session]||[]).push(o);
+  /* a sessão mais recente com pedaços de verdade */
+  const sessions=Object.values(bySession)
+    .map(list=>({list,chunks:list.filter(o=>!o.meta).sort((a,b)=>a.i-b.i),meta:list.find(o=>o.meta)}))
+    .filter(x=>x.chunks.length)
+    .sort((a,b)=>(b.meta?.secs||0)-(a.meta?.secs||0));
+  if(!sessions.length){for(const o of all)dbDo('readwrite',st=>st.delete(o.id),'partial');return}
+  partialFound=sessions[0];
+  const secs=partialFound.meta?.secs||partialFound.chunks.length;
+  const mb=partialFound.chunks.reduce((s,c)=>s+(c.blob?.size||0),0)/1048576;
+  $('recoverTxt').textContent=`Achei ${fmt(secs)} de gravação guardados no aparelho (${mb.toFixed(1)} MB), de quando o app fechou no meio. Recupero para a aba Vídeos? O finalzinho pode faltar.`;
+  $('recover').hidden=false}
+$('recoverYes').onclick=async()=>{
+  if(!partialFound)return;const {chunks,meta}=partialFound;
+  const mime=meta?.mime||chunks[0].mime||'video/webm';
+  const secs=meta?.secs||chunks.length;
+  const blob=new Blob(chunks.map(c=>c.blob),{type:mime});
+  const t=addTake(blob,secs,'Gravação recuperada',null,
+    {marks:(meta?.marks||[]).map(m=>({a:m.a,b:Math.min(m.b,secs)})),
+     talkPct:meta?.talkMs&&secs>0?Math.round(clamp(meta.talkMs/1000/secs,0,1)*100):null});
+  await partialClear(chunks[0].session);partialFound=null;$('recover').hidden=true;
+  status(`${t.title} pronta na aba Vídeos. Confira se abre e toca até o fim.`)};
+$('recoverNo').onclick=async()=>{
+  if(partialFound)await partialClear(partialFound.chunks[0].session);
+  partialFound=null;$('recover').hidden=true;status('Gravação interrompida descartada.')};
+/* ao sair/esconder o app gravando, pede o pedaço atual para não perder o último segundo */
+addEventListener('pagehide',()=>{try{if(isRec()&&rec.requestData)rec.requestData()}catch(e){}});
+
+/* área segura + roteiro: só prévia (DOM), nunca no canvas/vídeo */
+$('safeOn').onchange=e=>{S.safe=e.target.checked;$('safezone').hidden=!S.safe;save();
+  status(S.safe?'Área segura ligada: o vermelho é o que o Instagram costuma cobrir. Só na prévia.':'Área segura desligada.')};
+let teleY=0,teleRaf=0,teleLast=0;
+function syncTele(){
+  const on=!!S.scriptOn&&(S.script||'').trim().length>0;
+  $('tele').hidden=!on;
+  /* perto da câmera: você em cima -> roteiro em cima; você embaixo -> roteiro embaixo */
+  $('tele').classList.toggle('baixo',!(S.swap||S.layout==='full'&&S.fullMain!=='vid'||rostoOn));
+  $('teleTxt').textContent=(S.script||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>'• '+l).join('\n');
+  cancelAnimationFrame(teleRaf);teleLast=0;
+  if(!on)return;
+  const box=$('tele'),txt=$('teleTxt');teleY=box.clientHeight*.85;
+  const step=now=>{if($('tele').hidden)return;
+    if(teleLast)teleY-=(S.scriptSpeed||40)*(now-teleLast)/1000;
+    teleLast=now;
+    if(teleY<-txt.scrollHeight-10)teleY=box.clientHeight*.85;
+    txt.style.transform=`translateY(${teleY}px)`;
+    teleRaf=requestAnimationFrame(step)};
+  teleRaf=requestAnimationFrame(step)}
+$('scriptTxt').addEventListener('input',e=>{S.script=e.target.value;save();syncTele()});
+$('scriptOn').onchange=e=>{S.scriptOn=e.target.checked;save();syncTele();
+  status(S.scriptOn?'Roteiro rolando perto da câmera. Não sai no vídeo.':'Roteiro desligado.')};
+$('scriptSpeed').addEventListener('input',e=>{S.scriptSpeed=+e.target.value;$('scriptSpeedV').textContent=S.scriptSpeed;save()});
+
+/* marcas de erro no editor: vermelho na linha do tempo + cortar de verdade
+   (os trechos saem dos segmentos e a Exportação existente gera a versão limpa) */
+function talkPctOf(t){
+  if(t.talkPct!=null)return t.talkPct;
+  if(t.lv?.t?.length&&ed.dur>0){try{const sp=speechParts(t.lv,ed.dur/(t.secs||ed.dur),0,ed.dur,'medio');
+    return Math.round(clamp(sp.reduce((s,p)=>s+p.b-p.a,0)/ed.dur,0,1)*100)}catch(e){}}
+  return null}
+function renderMarks(){
+  const row=$('tlMarks');if(!row)return;row.innerHTML='';
+  const marks=ed.take?.marks||[],h=half(),P=ed.pps;
+  for(const m of marks){
+    /* a marca é em tempo do vídeo original; desenha onde ela cai nos trechos atuais */
+    for(const p of ed.segs){const a=Math.max(m.a,p.a),b=Math.min(m.b,p.b);if(b<=a)continue;
+      const i=document.createElement('i');i.style.left=(h+outT(a)*P)+'px';
+      i.style.width=Math.max(4,(b-a)*P)+'px';row.appendChild(i)}}
+  const bar=$('edMarksBar');bar.hidden=!marks.length;
+  if(marks.length)$('edMarksTxt').textContent=`⚠ ${marks.length} trecho(s) marcado(s) em vermelho. Cortar tira eles do vídeo (dá para desfazer no ↶).`;
+  const pc=ed.take?talkPctOf(ed.take):null;
+  $('edTalk').textContent=pc!=null?`Você falando: ${pc}% do vídeo`:'';
+  if(pc!=null&&ed.take.talkPct==null){ed.take.talkPct=pc;dbPut(ed.take)}}
+$('edCutMarks').onclick=()=>{
+  if(ed.busy||!ed.take?.marks?.length)return;
+  const marks=[...ed.take.marks].sort((a,b)=>a.a-b.a),parts=[];
+  for(const p of ed.segs){let cur=p.a;
+    for(const m of marks){if(m.b<=cur||m.a>=p.b)continue;
+      if(m.a-cur>.15)parts.push({a:cur,b:Math.min(m.a,p.b)});
+      cur=Math.max(cur,m.b)}
+    if(p.b-cur>.15)parts.push({a:cur,b:p.b})}
+  if(!parts.length)return prog('Cortar os marcados apagaria o vídeo todo. Limpe as marcas ou ajuste no ↶.');
+  pushUndo();ed.segs=parts;ed.sel=-1;renderTL();seekOut(0);
+  prog('Trechos marcados cortados. Confira e toque em Exportar para gerar a versão limpa.',100)};
+$('edClearMarks').onclick=()=>{
+  if(ed.busy||!ed.take)return;ed.take.marks=[];dbPut(ed.take);renderTL();renderTakes();
+  prog('Marcas de erro limpas. O vídeo continua como estava.',100)};
+
+/* capa do Reels: quadro atual (prévia ou editor) + título, salva como imagem */
+let coverFromEditor=false;
+function drawCover(){
+  const c=$('coverCv'),x=c.getContext('2d'),W2=c.width,H2=c.height;
+  const src=coverFromEditor&&edVid.videoWidth?edVid:cv;
+  const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height;
+  const s=Math.max(W2/sw,H2/sh),dw=sw*s,dh=sh*s;
+  x.fillStyle='#000';x.fillRect(0,0,W2,H2);
+  x.drawImage(src,(W2-dw)/2,(H2-dh)/2,dw,dh);
+  const title=($('coverTitle').value||'').trim(),pos=$('coverPos').value;
+  const gradY=pos==='topo'?0:pos==='meio'?H2*.32:H2*.58;
+  const gr=x.createLinearGradient(0,gradY,0,gradY+H2*.42);
+  gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.82)');
+  if(pos==='topo'){const g2=x.createLinearGradient(0,0,0,H2*.42);
+    g2.addColorStop(0,'rgba(0,0,0,.82)');g2.addColorStop(1,'rgba(0,0,0,0)');
+    x.fillStyle=g2;x.fillRect(0,0,W2,H2*.42)}
+  else{x.fillStyle=gr;x.fillRect(0,gradY,W2,H2*.42)}
+  if(title){
+    let size=104;x.textAlign='center';x.textBaseline='middle';
+    const wrap=()=>{x.font=`900 ${size}px Anton, "Archivo Black", Impact, sans-serif`;
+      const words=title.toLocaleUpperCase('pt-BR').split(/\s+/),lines=[];let ln='';
+      for(const w of words){const t=ln?ln+' '+w:w;
+        if(x.measureText(t).width>W2*.86&&ln){lines.push(ln);ln=w}else ln=t}
+      if(ln)lines.push(ln);return lines};
+    let lines=wrap();
+    while(lines.length>4&&size>52){size-=8;lines=wrap()}
+    const lh=size*1.14,bh=lh*lines.length;
+    const cy=pos==='topo'?H2*.16:pos==='meio'?H2*.5:H2*.82;
+    x.fillStyle='#ffe600';x.fillRect(W2/2-70,cy-bh/2-34,140,12);
+    lines.forEach((ln,i)=>{const y=cy-bh/2+lh*(i+.5);
+      x.lineJoin='round';x.lineWidth=size*.16;x.strokeStyle='#000';x.strokeText(ln,W2/2,y);
+      x.fillStyle='#fff';x.fillText(ln,W2/2,y)})}
+  x.textAlign='left';x.textBaseline='middle';
+  x.font='700 40px Figtree, system-ui, sans-serif';x.shadowColor='rgba(0,0,0,.8)';x.shadowBlur=8;
+  x.fillStyle='#fff';x.fillText('Alex Santana',44,H2-96);
+  x.fillStyle='#ffc800';x.font='700 34px Figtree, system-ui, sans-serif';
+  x.fillText('@alexsantana_oficial',44,H2-48);x.shadowBlur=0}
+function openCover(fromEditor){
+  coverFromEditor=!!fromEditor;
+  if(coverFromEditor)edVid.pause();
+  if(!$('coverTitle').value&&S.L?.text)$('coverTitle').value=S.L.text.replace(/\n/g,' ').trim();
+  $('coverModal').hidden=false;drawCover()}
+$('coverBtn').onclick=()=>openCover(false);
+$('edCover').onclick=()=>openCover(true);
+$('coverClose').onclick=()=>{$('coverModal').hidden=true};
+$('coverFrame').onclick=drawCover;
+$('coverTitle').addEventListener('input',drawCover);
+$('coverPos').onchange=drawCover;
+$('coverSave').onclick=()=>{
+  drawCover();
+  $('coverCv').toBlob(async blob=>{
+    if(!blob)return status('Não consegui gerar a capa agora.',true);
+    const f=new File([blob],'capa-reels.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){
+      try{await navigator.share({files:[f]});status('Capa pronta: salve nas Fotos pelo compartilhar.');return}
+      catch(e){if(e.name==='AbortError')return}}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='capa-reels.png';
+    document.body.appendChild(a);a.click();a.remove();
+    status('Capa baixada. No iPhone ela fica no app Arquivos, em Downloads.')},'image/png')};
+
+/* legenda .srt a partir das legendas geradas (a automática já roda no aparelho;
+   se não reconhecer a fala, avisa e não inventa — ver capGen) */
+const srtTime=t=>{t=Math.max(0,t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=Math.floor(t%60),ms=Math.round((t%1)*1000);
+  const z=(n,l=2)=>String(n).padStart(l,'0');return `${z(h)}:${z(m)}:${z(s)},${z(ms,3)}`};
+$('capSrt').onclick=async()=>{
+  if(!ed.words.length)return prog('Gere a legenda automática primeiro, depois baixe o .srt.');
+  const body=capChunks().map((c,i)=>`${i+1}\n${srtTime(c.a)} --> ${srtTime(Math.max(c.b,c.a+.4))}\n${c.words.map(w=>w.w).join(' ')}\n`).join('\n');
+  const f=new File([body],'legenda.srt',{type:'text/plain'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f]});prog('Legenda .srt pronta para salvar.',100);return}
+    catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'text/plain'}));
+  a.download='legenda.srt';document.body.appendChild(a);a.click();a.remove();
+  prog('Legenda .srt baixada.',100)};
+
+
 /* ---------- teclado (computador) ---------- */
 document.addEventListener('keydown',e=>{const t=e.target,tag=t.tagName;
   if(!$('editor').hidden){if(e.key==='Escape')return closeEditor();if(e.code==='Space'&&tag!=='BUTTON'&&tag!=='A'){e.preventDefault();edToggle()}return}
@@ -1457,7 +1747,7 @@ if(!['720','1080','1440'].includes(S.res))S.res='1080';
 if(S.layout==='fig'&&S.keyMode==='ia')loadSeg();
 if(!S.silV2){S.silV2=1;S.autoSil=false;save()}
 if(!S.silV3){S.silV3=1;S.silLvl='medio';save()} /* respiro curtinho por padrão */
-linkFont(S.L.font);linkFont('Anton');applySize();sync();volumes();renderTakes();dbLoad();try{navigator.storage?.persist?.()}catch(e){}warm(S.L.font);mediaUI();
+linkFont(S.L.font);linkFont('Anton');applySize();sync();volumes();renderTakes();dbLoad();checkPartial();try{navigator.storage?.persist?.()}catch(e){}warm(S.L.font);mediaUI();
 status('Toque no botão vermelho para ligar a câmera.');
 requestAnimationFrame(loop);
 })();
