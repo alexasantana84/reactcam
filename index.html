@@ -275,9 +275,11 @@ input[type=text]{width:100%;background:var(--field);color:var(--fg);border:1px s
       <div class="pane" data-pane="midia">
         <div class="brand"><div class="logo">🎬</div><div><b>ReactCam</b><span class="hint">Grave reações em tela dividida, destaque ou figurinha.</span></div></div>
         <div class="row"><label class="btn primary grow">Escolher vídeo ou foto<input id="file" type="file" accept="video/*,image/*" hidden></label><button id="camBtn">Ligar câmera</button></div>
+        <div class="row"><input id="linkUrl" type="url" inputmode="url" placeholder="Colar link direto do vídeo (.mp4)" class="grow" style="min-width:0;padding:12px;border-radius:12px;border:1px solid var(--line,#333);background:transparent;color:inherit"><button id="linkBtn">Carregar</button></div>
+        <p class="hint">Link direto de arquivo de vídeo (.mp4/.webm) carrega aqui. Link de post do Instagram/TikTok não abre direto: baixe o vídeo (Estúdio/galeria) e escolha o arquivo acima.</p>
         <p id="imgHint" class="hint" hidden>Foto carregada: ela fica parada na tela, é só reagir. Arraste e use a pinça para enquadrar.</p>
         <p id="status" class="status"></p>
-        <p class="hint">Dica: arraste com um dedo na prévia para mover o vídeo (em cima), você (embaixo) ou o texto. Pinça com dois dedos dá zoom.</p>
+        <p class="hint">Dica: arraste com um dedo na prévia para mover você (em cima), o vídeo (embaixo) ou o texto. Pinça com dois dedos dá zoom.</p>
       </div>
 
       <div class="pane" data-pane="texto" hidden>
@@ -366,7 +368,7 @@ input[type=text]{width:100%;background:var(--field);color:var(--fg);border:1px s
         <div id="duckSeg" class="seg seg3"><button data-duck="leve">Leve</button><button data-duck="medio">Média</button><button data-duck="forte">Forte</button></div>
         <p class="hint">Você começou a falar, o som do vídeo original abaixa sozinho e sua voz fica por cima. Parou de falar, ele volta ao volume que você ajustou.</p>
         <label class="check"><input id="voicePauseOn" type="checkbox"> Pausar o vídeo quando eu falo</label>
-        <p class="hint">Gravando, você começou a falar e o vídeo original <b>pausa sozinho, sem sair da tela dividida</b>, para você comentar. Ficou <b>2 segundos calado, ele volta sozinho</b> de onde parou (ou toque no ▶ para continuar na hora). Só quando o vídeo <b>acaba</b> é que sai da tela dividida e fica só você, para o comentário final.</p>
+        <p class="hint">Gravando, você começou a falar e o vídeo original <b>pausa sozinho, sem sair da tela dividida</b>, para você comentar. Ficou <b>meio segundo calado, ele volta sozinho</b> de onde parou (ou toque no ▶ para continuar na hora). Só quando o vídeo <b>acaba</b> é que sai da tela dividida e fica só você, para o comentário final.</p>
         <p class="label">Redução de ruído do microfone</p>
         <div id="nsSeg" class="seg seg4"><button data-ns="desligada">Desligada</button><button data-ns="leve">Leve</button><button data-ns="media">Média</button><button data-ns="forte">Forte</button></div>
         <p id="nsHint" class="hint"></p>
@@ -524,7 +526,7 @@ const PRESETS=[P('Impacto','Anton','#ffffff','#000000',16,true,'none','pop'),P('
  P('Ouro','Bungee','#ffb300','#2b1600',12,true,'none','shimmer'),P('Onda rosa','Titan One','#ffffff','#ff2d55',16,true,'none','wave')];
 
 /* ---------- estado salvo ---------- */
-const DEF={layout:'split',keyMode:'ia',fTol:60,fSize:60,fBorder:8,fShadow:true,fx:.5,fy:1,split:58,feather:14,facing:'user',swap:false,wm:true,wmSize:100,wmX:null,wmY:null,wmTimed:true,ns:'media',camQ:'1080',vZoom:100,cZoom:100,vX:0,vY:0,cX:0,cY:0,mirror:true,
+const DEF={layout:'split',keyMode:'ia',fTol:60,fSize:60,fBorder:8,fShadow:true,fx:.5,fy:1,split:58,feather:14,facing:'user',swap:true,wm:true,wmSize:100,wmX:null,wmY:null,wmTimed:true,ns:'media',camQ:'1080',vZoom:100,cZoom:85,vX:0,vY:0,cX:0,cY:0,mirror:true,
  monVol:20,recVidVol:90,micVol:100,duck:true,duckLvl:'medio',voicePause:true,safe:true,script:'',scriptOn:false,scriptSpeed:40,fullMain:'cam',pauseRosto:true,pipOn:true,pipX:.72,pipY:.36,pipW:42,pipShape:'round',pipBorder:true,pipAR:'auto',dest:false,smRep:true,stickers:[],autoSil:false,silLvl:'medio',mode:'sem',camId:'',micId:'',res:'1080',fmt:'9:16',cat:'todas',
  L:{on:true,text:'VOCÊ NÃO VAI\nACREDITAR NISSO 😳',font:'Anton',size:11,fill:'#ffffff',stroke:'#000000',strokeW:16,shadow:true,box:'none',boxColor:'#ff2d2d',upper:true,anim:'pop',loop:true,speed:100,hold:4,x:.5,y:.13}};
 /* cada nível ajusta a cadeia inteira: passa-alta, presença, corte de chiado (hiss),
@@ -550,6 +552,9 @@ if(!S.nsV3){S.nsV3=1;if(S.ns==='desligada'||S.ns==='leve')S.ns='media';save()}
 /* marca d'água mais baixa (22/12/2026): volta uma vez ao lugar automático novo,
    à esquerda e fora do topo/botões do Instagram; depois é só arrastar se quiser */
 if(!S.wmLowV1){S.wmLowV1=1;S.wmX=S.wmY=null;save()}
+/* padrao do Alex (auditoria 25/12/2026): ele em cima, video embaixo, zoom da
+   camera em 85%. Migracao unica; depois e so trocar/ajustar que fica salvo. */
+if(!S.padraoAlexV1){S.padraoAlexV1=1;S.swap=true;S.cZoom=85;save()}
 /* sem fone, o volume que você ouve tem teto de 35%: alto o bastante para acompanhar de
    perto, baixo o bastante para não vazar no microfone. O vídeo na gravação não muda. */
 const monEff=()=>S.mode==='sem'?Math.min(S.monVol,35):S.monVol;
@@ -848,16 +853,16 @@ let nf=1,gOpen=true,gHold=0;
 /* ducking reaproveita a detecção de voz do gate: duckF é a fração atual do volume do
    vídeo (1 = volume cheio ajustado nos sliders, menor = abaixado enquanto você fala) */
 let duckOn=false,duckF=1,duckLast=0,refHold=0,refT=0;
-/* FALOU = PAUSA, CALOU 2 s = VOLTA (pedidos do Alex em 13/12/2026): gravando, com o
+/* FALOU = PAUSA, CALOU ~0,45 s = VOLTA (padrao do Alex, auditoria 25/12/2026): gravando, com o
    vídeo original rolando, ele começou a falar -> o vídeo pausa sozinho e a tela
-   CONTINUA dividida, para ele comentar sem perder o quadro. Ficou 2 segundos calado
+   CONTINUA dividida, para ele comentar sem perder o quadro. Ficou ~0,45 s calado
    -> o vídeo despausa sozinho e continua de onde parou (se ele falar de novo antes,
    a contagem recomeça; tocar no ▶ continua na hora). Só quando o vídeo ACABA é que
    sai da tela dividida e fica só ele (fechamento). A volta automática só vale para a
    pausa que a voz causou (vpResume): pausa manual não volta sozinha.
    vpArmed evita o vai-e-volta no play manual: ele pode ainda estar terminando a frase,
    então só rearma depois de ~500 ms de silêncio dele — a próxima fala pausa de novo.
-   Na volta automática ele já está calado há 2 s, então vpKeepArmed mantém armado. */
+   Na volta automática ele já está calado há ~0,45 s, então vpKeepArmed mantém armado. */
 let vpArmed=true,vpTalkT0=0,vpSilT0=0,vpResume=false,vpKeepArmed=false;
 function duckApply(tc){if(!ac)return;const t=ac.currentTime;
   gMon.gain.setTargetAtTime(monEff()/100*duckF,t,tc);gRecVid.gain.setTargetAtTime(S.recVidVol/100*duckF,t,tc)}
@@ -920,8 +925,8 @@ function gateTick(now){if(!anPre)return;const c0=nsCfg(),t=ac.currentTime;
      de fala seguida para um clique ou ruído curto não pausar, e não pausa no finzinho
      do vídeo: ali ele deixa acabar, para entrar o fechamento só com o Alex. */
   if(!talk){vpTalkT0=0;if(!vpSilT0)vpSilT0=now;if(now-vpSilT0>500)vpArmed=true;
-    /* calou 2 s seguidos depois da pausa pela voz -> despausa sozinho */
-    if(vpResume&&S.voicePause!==false&&isRec()&&mediaType==='video'&&vid.paused&&!vid.ended&&now-vpSilT0>=2000){
+    /* calou ~0,45 s seguidos depois da pausa pela voz -> despausa sozinho */
+    if(vpResume&&S.voicePause!==false&&isRec()&&mediaType==='video'&&vid.paused&&!vid.ended&&now-vpSilT0>=450){
       vpResume=false;vpKeepArmed=true;vid.play().catch(()=>{})}}
   else{vpSilT0=0;
     if(S.voicePause!==false&&vpArmed&&isRec()&&mediaType==='video'&&!vid.paused&&!vid.ended&&!warming){
@@ -929,7 +934,7 @@ function gateTick(now){if(!anPre)return;const c0=nsCfg(),t=ac.currentTime;
       else if(now-vpTalkT0>=120){const dur=vid.duration;
         if(!(isFinite(dur)&&dur>0&&dur-vid.currentTime<.35)){
           vpTalkT0=0;vpArmed=false;vpResume=true;setRosto(false);vid.pause();
-          status('Você falou: vídeo pausado na tela dividida. Calou 2 s, ele volta sozinho.')}}}}}
+          status('Você falou: vídeo pausado na tela dividida. Calou meio segundo, ele volta sozinho.')}}}}}
 function volumes(){if(!ac){vid.volume=monEff()/100;return}vid.volume=1;
   /* os sliders mandam no volume cheio; o ducking só multiplica por duckF por cima deles,
      então mexer no slider com o vídeo abaixado continua proporcional e volta exato ao soltar */
@@ -981,7 +986,8 @@ $('micSel').onchange=e=>{S.micId=e.target.value;save();startCamera()};
 let url,img=null,mediaType='';
 const isImg=f=>f.type.startsWith('image/')||/\.(jpe?g|png|webp|gif|bmp|avif|heic)$/i.test(f.name);
 function mediaUI(){const im=mediaType==='image';$('imgHint').hidden=!im;$('vbar').hidden=mediaType!=='video';$('play').disabled=mediaType!=='video'}
-function pick(e){const f=e.target.files[0];if(!f)return;e.target.value='';audio();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);S.vX=0;S.vY=0;
+function pick(e){const f=e.target.files[0];if(!f)return;e.target.value='';loadFile(f)}
+function loadFile(f){audio();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);S.vX=0;S.vY=0;
   if(isImg(f)){vid.pause();vid.removeAttribute('src');vid.load();const im=new Image();
     im.onload=()=>{img=im;mediaType='image';mediaUI();status('Foto carregada. Arraste e use a pinça para enquadrar.')};
     im.onerror=()=>status(`Não consegui abrir a foto ${f.name}.`,true);im.src=url}
@@ -991,6 +997,22 @@ function warmVid(){const go=async()=>{if(!ac||!vid.paused)return;warming=true;co
   try{await vid.play();await new Promise(r=>setTimeout(r,250));vid.pause();vid.currentTime=0}catch(e){}setTimeout(()=>warming=false,300);gMon.gain.value=m;gRecVid.gain.value=r;volumes()};
   vid.addEventListener('canplay',go,{once:true})}
 ['file','file2'].forEach(id=>{$(id).addEventListener('click',audio);$(id).onchange=pick});
+$('linkBtn').onclick=async()=>{const u=$('linkUrl').value.trim();if(!u)return status('Cole o link direto do vídeo primeiro.',true);
+  if(!/^https?:\/\//i.test(u))return status('Esse link não parece válido. Cole o endereço completo do arquivo de vídeo.',true);
+  const btn=$('linkBtn');btn.disabled=true;btn.textContent='Baixando…';status('Baixando o vídeo do link…');
+  try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),60000);
+    const r=await fetch(u,{signal:ctl.signal});clearTimeout(to);
+    if(!r.ok)throw new Error('http '+r.status);
+    const blob=await r.blob(),type=blob.type||'';
+    if(!type.startsWith('video/')&&!/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(u))
+      throw new Error('nao-video');
+    const ext=(u.match(/\.(mp4|webm|mov|m4v)/i)||[])[1]||'mp4';
+    loadFile(new File([blob],'video-do-link.'+ext,{type:type||'video/mp4'}));
+    status('Vídeo do link carregado. Use o ▶ embaixo da prévia.')}
+  catch(e){status(e.message==='nao-video'
+    ?'Esse link não é um arquivo de vídeo direto (post de Instagram/TikTok não abre assim). Baixe o vídeo e escolha o arquivo.'
+    :'Não consegui baixar desse link. Confira o endereço ou baixe o vídeo e escolha o arquivo.',true)}
+  finally{btn.disabled=false;btn.textContent='Carregar'}};
 const fmt=t=>{if(!isFinite(t)||t<0)t=0;return`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`};
 const fmt1=t=>{if(!isFinite(t)||t<0)t=0;return`${Math.floor(t/60)}:${(t%60).toFixed(1).padStart(4,'0')}`};
 vid.onloadedmetadata=()=>$('tDur').textContent=fmt(vid.duration);
@@ -1065,7 +1087,7 @@ vid.addEventListener('play',()=>{vpResume=false;vpTalkT0=0;vpSilT0=0;
 vid.addEventListener('seeked',()=>{vpResume=false;
   if(!vid.ended&&mediaType==='video'&&isFinite(vid.duration)&&vid.currentTime<vid.duration-.35)setRosto(false)});
 const setVoicePause=on=>{S.voicePause=on;if(!on)vpResume=false;sync();save();
-  status(on?'Ligado: falou, pausa na tela dividida; calou 2 s, volta sozinho. Acabou o vídeo, fica só você.':'Desligado: o vídeo não pausa quando você fala. Acabou o vídeo, fica só você.')};
+  status(on?'Ligado: falou, pausa na tela dividida; calou meio segundo, volta sozinho. Acabou o vídeo, fica só você.':'Desligado: o vídeo não pausa quando você fala. Acabou o vídeo, fica só você.')};
 $('rostoAuto').onclick=()=>setVoicePause(S.voicePause===false);
 $('voicePauseOn').onchange=e=>setVoicePause(e.target.checked);
 $('vozTroca').onclick=()=>{if(!cam.videoWidth){status('Ligue a câmera primeiro.',true);return}setRosto(!rostoOn)};
@@ -1132,7 +1154,7 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();tgt=which(pos(e));zSet(zGet()*(e.deltaY<0?1.05:1/1.05));save()},{passive:false});
 
 /* ---------- gravação ---------- */
-let rec,chunks=[],recT0=0,recIv,takeN=0,lvRec=null;const takes=[];
+let rec,chunks=[],recT0=0,recIv,recDataIv,takeN=0,lvRec=null;const takes=[];
 const MIMES=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
 function recorder(st,w,h){const m=window.MediaRecorder?.isTypeSupported?(MIMES.find(t=>MediaRecorder.isTypeSupported(t))||''):'';
   try{return new MediaRecorder(st,{mimeType:m,videoBitsPerSecond:bitrate(w,h),audioBitsPerSecond:192000})}catch(e){return new MediaRecorder(st)}}
@@ -1148,11 +1170,15 @@ function startRec(){audio();if(!window.MediaRecorder){status('Este navegador nã
     partialClear(recSession);recSession='';showCleanBar(t);
     status('Gravação pronta! Toque em ✨ Salvar limpo: tiro os silêncios e o erro marcado de uma vez.');
     if(S.autoSil&&S.mode==='fone'&&t.lv){openEditor(t).then(()=>removeSil(true))}};
-  restart();txtGone=false;awake(true);rec.start(1000);recT0=Date.now();LV.t0=performance.now();$('fmt').disabled=$('res').disabled=true;
+  restart();txtGone=false;awake(true);rec.start(1000);recT0=Date.now();
+  /* o gravador MP4 (iPhone/Chrome) nem sempre entrega os pedacos do timeslice
+     sozinho: pedir a cada 1 s e o que faz a protecao/recuperacao guardar de
+     verdade enquanto grava (auditoria 25/12/2026, teste sintetico) */
+  clearInterval(recDataIv);recDataIv=setInterval(()=>{try{if(rec&&rec.state==='recording')rec.requestData()}catch(e){}},1000);LV.t0=performance.now();$('fmt').disabled=$('res').disabled=true;
   $('recBadge').hidden=false;$('recTools').hidden=false;$('markBtn').textContent='⚠ Marcar erro';$('talkBadge').textContent='Você falando: 0%';
   $('recBtn').classList.add('on');$('recLabel').textContent='Parar';
   recIv=setInterval(()=>$('recTime').textContent=fmt((Date.now()-recT0)/1000).padStart(5,'0'),250)}
-function stopRec(){vpResume=false;if(rec&&rec.state!=='inactive')rec.stop();clearInterval(recIv);awake(false);$('fmt').disabled=$('res').disabled=false;
+function stopRec(){vpResume=false;clearInterval(recDataIv);if(rec&&rec.state!=='inactive')rec.stop();clearInterval(recIv);awake(false);$('fmt').disabled=$('res').disabled=false;
   $('recBadge').hidden=true;$('recTools').hidden=true;$('recBtn').classList.remove('on');$('recLabel').textContent='Gravar';$('recTime').textContent='00:00'}
 /* ---------- gravações guardadas no aparelho ---------- */
 let dbP=null;const DB=()=>dbP||(dbP=new Promise((res,rej)=>{try{const q=indexedDB.open('reactcam',2);
@@ -1245,7 +1271,7 @@ async function openEditor(t){if(ed.busy)return;edAudio();vid.pause();const tok=+
   ed.words=t.words||[];ed.vozLvl='';ed.vozBuf=null;ed.vozKey='';vozSync();ed.thumbs='';
   const cv=$('capCv');cv.width=edVid.videoWidth||720;cv.height=edVid.videoHeight||1280;
   edVid.currentTime=0;renderTL();setScroll(0);renderCapUI();edLoop();thumbs(t,tok)}
-function closeEditor(){if(ed.busy)return;edVid.pause();ed.tok++;$('editor').hidden=true;$('edPanel').hidden=true;$$('.tools button').forEach(b=>b.removeAttribute('aria-pressed'))}
+function closeEditor(){if(ed.busy)return;edVid.pause();ed.tok++;$('editor').hidden=true;$('editor').style.visibility='';$('edPanel').hidden=true;$$('.tools button').forEach(b=>b.removeAttribute('aria-pressed'))}
 /* miniaturas do vídeo na linha do tempo */
 async function thumbs(t,tok){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=t.url;
   try{await Promise.race([once(v,'loadeddata'),new Promise((r,j)=>setTimeout(j,6000))])}catch(e){return}
@@ -1551,6 +1577,7 @@ async function saveClean(t){
     status('Salvar limpo: ouvindo a gravação e achando os cortes…');
     await openEditor(t);
     if(ed.take!==t)throw new Error('editor');
+    $('editor').style.visibility='hidden'; /* exporta por dentro, sem o editor na cara dele */
     const dur=ed.dur||t.secs||0;
     if(!(dur>0))throw new Error('duracao');
     let sp=null;
@@ -1580,7 +1607,7 @@ async function saveClean(t){
     ed.busy=false;busyUI(false);$('edSave').textContent='Salvar';
     if(!$('editor').hidden)prog('Não consegui gerar a versão limpa agora. A gravação original está intacta, na aba Vídeos.',0);
     status('Não consegui gerar a versão limpa. A original está intacta.',true);
-  }finally{cleanBusy=false;$('cleanBtn').disabled=false;renderTakes()}}
+  }finally{cleanBusy=false;$('cleanBtn').disabled=false;$('editor').style.visibility='';renderTakes()}}
 
 /* ---------- melhorias 22/12/2026 (pedido do Alex, no app instalado) ----------
    área segura do Instagram · proteção/recuperação da gravação · roteiro na tela ·
@@ -1639,9 +1666,13 @@ async function checkPartial(){
   const sessions=Object.values(bySession)
     .map(list=>({list,chunks:list.filter(o=>!o.meta).sort((a,b)=>a.i-b.i),meta:list.find(o=>o.meta)}))
     .filter(x=>x.chunks.length)
-    .sort((a,b)=>(b.meta?.secs||0)-(a.meta?.secs||0));
-  if(!sessions.length){for(const o of all)dbDo('readwrite',st=>st.delete(o.id),'partial');return}
-  partialFound=sessions[0];
+    .sort((a,b)=>(+(b.chunks[0].session.slice(1))||0)-(+(a.chunks[0].session.slice(1))||0));
+  /* gravador MP4 pode guardar so o cabecalho (36 bytes) e segurar o resto ate
+     parar: sessao sem video de verdade nao vira oferta de recuperacao vazia */
+  const real=sessions.filter(x=>x.chunks.reduce((t,c)=>t+(c.blob?.size||0),0)>51200);
+  for(const x of sessions)if(!real.includes(x))partialClear(x.chunks[0].session);
+  if(!real.length)return;
+  partialFound=real[0];
   const secs=partialFound.meta?.secs||partialFound.chunks.length;
   const mb=partialFound.chunks.reduce((s,c)=>s+(c.blob?.size||0),0)/1048576;
   $('recoverTxt').textContent=`Achei ${fmt(secs)} de gravação guardados no aparelho (${mb.toFixed(1)} MB), de quando o app fechou no meio. Recupero para a aba Vídeos? O finalzinho pode faltar.`;
@@ -1779,12 +1810,13 @@ $('coverSave').onclick=()=>{
       try{await navigator.share({files:[f]});status('Capa pronta: salve nas Fotos pelo compartilhar.');return}
       catch(e){if(e.name==='AbortError')return}}
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='capa-reels.png';
-    document.body.appendChild(a);a.click();a.remove();
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
     status('Capa baixada. No iPhone ela fica no app Arquivos, em Downloads.')},'image/png')};
 
 /* legenda .srt a partir das legendas geradas (a automática já roda no aparelho;
    se não reconhecer a fala, avisa e não inventa — ver capGen) */
-const srtTime=t=>{t=Math.max(0,t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=Math.floor(t%60),ms=Math.round((t%1)*1000);
+const srtTime=t=>{const totalMs=Math.round(Math.max(0,t)*1000),h=Math.floor(totalMs/3600000),
+  m=Math.floor(totalMs%3600000/60000),s=Math.floor(totalMs%60000/1000),ms=totalMs%1000;
   const z=(n,l=2)=>String(n).padStart(l,'0');return `${z(h)}:${z(m)}:${z(s)},${z(ms,3)}`};
 $('capSrt').onclick=async()=>{
   if(!ed.words.length)return prog('Gere a legenda automática primeiro, depois baixe o .srt.');
@@ -1794,7 +1826,7 @@ $('capSrt').onclick=async()=>{
     try{await navigator.share({files:[f]});prog('Legenda .srt pronta para salvar.',100);return}
     catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'text/plain'}));
-  a.download='legenda.srt';document.body.appendChild(a);a.click();a.remove();
+  a.download='legenda.srt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
   prog('Legenda .srt baixada.',100)};
 
 
@@ -1823,7 +1855,7 @@ function camInfo(){const st=stream?.getVideoTracks()[0]?.getSettings?.()||{};if(
 let wl;async function awake(on){try{if(on&&navigator.wakeLock)wl=await navigator.wakeLock.request('screen');else if(!on&&wl){await wl.release();wl=null}}catch(e){}}
 let lastDraw=0;function loop(now){const rc=isRec();vaSync(now);gateTick(now);if(now-lastDraw>=31&&(!document.hidden||rc)){lastDraw=now;try{draw(now)}catch(e){console.error(e)}}
   if(an){an.getByteTimeDomainData(abuf);let pk=0,sq=0;for(const v of abuf){const d=v-128;pk=Math.max(pk,Math.abs(d));sq+=d*d}$('meter').style.width=Math.min(100,pk/128*160)+'%';
-    if(lvRec&&isRec()){lvRec.t.push(Math.round(now-lvRec.t0)/1000);lvRec.v.push(Math.round(Math.sqrt(sq/abuf.length)*10)/10)}}
+    if(lvRec&&isRec()&&now-(lvRec.last||0)>=45){lvRec.last=now;lvRec.t.push(Math.round(now-lvRec.t0)/1000);lvRec.v.push(Math.round(Math.sqrt(sq/abuf.length)*10)/10)}}
 
   fN++;if(now-fT>=1000){fps=Math.round(fN*1000/(now-fT));fN=0;fT=now;if(!$('drawer').hidden&&$('drawer').dataset.tab==='camera')camInfo()}
   requestAnimationFrame(loop)}
