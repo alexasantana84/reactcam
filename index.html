@@ -218,6 +218,15 @@ input[type=range]{accent-color:var(--accent)}
 #coverModal .sheet{overflow-y:auto}
 .coverCv{width:min(100%,300px);flex:none;aspect-ratio:9/16;margin:0 auto;display:block;border-radius:14px;background:#000}
 input[type=text]{width:100%;background:var(--field);color:var(--fg);border:1px solid var(--line);border-radius:11px;padding:10px 12px;font:16px var(--body);min-width:0}
+/* ---- Salvar limpo (25/12/2026): um toque tira silêncios + erro marcado, sem editor ---- */
+.cleanBar{position:absolute;left:10px;right:10px;bottom:12px;z-index:4;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:rgba(10,11,13,.90);border:1px solid rgba(95,209,139,.60);border-radius:16px;padding:10px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 18px 40px -14px #000}
+.cleanBar span{font-size:13.5px;line-height:1.35}
+.cleanBar .primary{grid-column:1/-1;font-size:16.5px;font-weight:800;padding:14px 16px;border-radius:13px}
+.cleanBar .x{grid-column:2;grid-row:1;border:0;background:transparent;color:var(--muted);font-size:17px;padding:4px 8px}
+.takes li{flex-wrap:wrap}
+.takes .open{flex:1 1 100%}
+.takes .clean{flex:1;color:var(--ok);font-weight:700;border-color:rgba(95,209,139,.55)}
+.takes .dl{flex:1}
 </style>
 </head>
 <body>
@@ -252,6 +261,7 @@ input[type=text]{width:100%;background:var(--field);color:var(--fg);border:1px s
       <button id="pipQuick" class="pipq" hidden>▣ Esconder janela</button>
       <div class="vq"><button id="rostoAuto" aria-pressed="true">🎙 Falou = pausa</button><button id="vozTroca">⇄ Trocar</button></div>
     </div>
+    <div id="cleanBar" class="cleanBar" hidden><span id="cleanTxt"></span><button id="cleanBtn" class="primary">✨ Salvar limpo</button><button id="cleanHide" class="x" aria-label="Fechar">✕</button></div>
   </div>
 
   <div id="vbar" class="vbar" hidden>
@@ -387,7 +397,7 @@ input[type=text]{width:100%;background:var(--field);color:var(--fg);border:1px s
         <button id="coverBtn">🖼 Capa do Reels (quadro atual da prévia)</button>
         <p class="hint">Capa: escolha o quadro, ponha o título e salve a imagem. Numa gravação, abra o editor, pare a agulha no quadro que quer e toque em Capa lá embaixo.</p>
         <ul id="takes" class="takes"></ul>
-        <p class="hint">Toque numa gravação para abrir o editor: cortar com a agulha, tirar silêncios, limpar a voz e pôr legenda. Toque em Salvar para guardar no celular. As gravações ficam guardadas aqui mesmo se você fechar o app, até você excluir.</p>
+        <p class="hint">✨ Salvar limpo tira os silêncios e os erros marcados de uma vez, sem abrir o editor — a versão limpa entra no topo e a original fica guardada. Toque numa gravação para abrir o editor (cortar com a agulha, limpar a voz, pôr legenda) e em Salvar para guardar no celular. As gravações ficam aqui mesmo se você fechar o app, até você excluir.</p>
       </div>
     </div>
   </section>
@@ -1135,7 +1145,8 @@ function startRec(){audio();if(!window.MediaRecorder){status('Este navegador nã
   R.onstop=()=>{st.getVideoTracks().forEach(t=>t.stop());lvRec=null;const secs=(Date.now()-T0)/1000;
     const t=addTake(new Blob(C,{type:R.mimeType||'video/webm'}),secs,'',LV.t.length>20?{t:LV.t,v:LV.v}:null,
       {marks:recMarks.map(m=>({a:m.a,b:Math.min(m.b,secs)})),talkPct:secs>0?Math.round(clamp(talkMs/1000/secs,0,1)*100):null});
-    partialClear(recSession);recSession='';
+    partialClear(recSession);recSession='';showCleanBar(t);
+    status('Gravação pronta! Toque em ✨ Salvar limpo: tiro os silêncios e o erro marcado de uma vez.');
     if(S.autoSil&&S.mode==='fone'&&t.lv){openEditor(t).then(()=>removeSil(true))}};
   restart();txtGone=false;awake(true);rec.start(1000);recT0=Date.now();LV.t0=performance.now();$('fmt').disabled=$('res').disabled=true;
   $('recBadge').hidden=false;$('recTools').hidden=false;$('markBtn').textContent='⚠ Marcar erro';$('talkBadge').textContent='Você falando: 0%';
@@ -1165,7 +1176,9 @@ function renderTakes(){const ul=$('takes');ul.innerHTML='';
     const m=b.querySelector('.meta');m.textContent=t.title;const sm=document.createElement('small');
     sm.textContent=`${fmt(t.secs)} · ${(t.blob.size/1048576).toFixed(1)} MB · ${t.ext.toUpperCase()}`+(t.talkPct!=null?` · você falando ${t.talkPct}%`:'')+(t.marks?.length?` · ⚠ ${t.marks.length} erro(s) marcado(s)`:'');
     m.appendChild(sm);
-    b.onclick=()=>openEditor(t);const s=document.createElement('button');s.className='dl';s.textContent='Salvar';s.onclick=()=>saveTake(t);li.append(b,s);ul.appendChild(li)})}
+    b.onclick=()=>openEditor(t);
+    const c=document.createElement('button');c.className='clean';c.textContent='✨ Salvar limpo';c.title='Tira os silêncios e os erros marcados de uma vez, sem abrir o editor';c.disabled=cleanBusy;c.onclick=()=>saveClean(t);
+    const s=document.createElement('button');s.className='dl';s.textContent='Salvar';s.onclick=()=>saveTake(t);li.append(b,c,s);ul.appendChild(li)})}
 $('recBtn').onclick=()=>{if(!stream)return startCamera();isRec()?stopRec():startRec()};
 addEventListener('beforeunload',e=>{if(isRec()){e.preventDefault();e.returnValue=''}});
 
@@ -1496,6 +1509,78 @@ async function saveTake(t){const f=new File([t.blob],t.file,{type:t.ext==='mp4'?
   const a=document.createElement('a');a.href=t.url;a.download=t.file;document.body.appendChild(a);a.click();a.remove();status('Vídeo baixado. No iPhone ele fica no app Arquivos, em Downloads.')}
 $('edSave').onclick=()=>{if(ed.busy){ed.cancel=true;return}if(!ed.take)return;
   if(needsExport())exportParts(ed.segs.map(p=>({...p})),`${base()} (editada)`,len=>`Pronto! Vídeo com ${fmt1(len)}. Toque em Salvar para guardar no celular.`);else saveTake(ed.take)};
+
+/* ---------- Salvar limpo (25/12/2026, pedido do Alex) ----------
+   O maior atraso dele era mandar o vídeo pro Edits pra cortar uma fala/erro.
+   Um toque só: o app acha a fala (speechParts, nível S.silLvl), tira os
+   silêncios e os trechos marcados como erro, e exporta a versão limpa
+   reaproveitando o editor/exportParts por dentro — sem ele abrir editor nem
+   acionar corte nenhum. A original fica intacta como reserva; a limpa entra
+   como nova gravação no topo da aba Vídeos, sem marcas. O último toque é
+   dele (Salvar na galeria), porque no iPhone a folha de compartilhar exige
+   gesto do usuário e a exportação é longa. */
+let cleanBusy=false,cleanBarTake=null,cleanBarDone=false;
+/* trechos finais = fala menos marcas de erro; funde pedaços colados (<0,25 s,
+   sem atravessar uma marca) e descarta farelo (<0,15 s) */
+function cleanParts(sp,marks,dur){
+  const ms=(marks||[]).map(m=>({a:clamp(m.a,0,dur),b:clamp(m.b,0,dur)})).filter(m=>m.b>m.a).sort((x,y)=>x.a-y.a);
+  const parts=[];
+  for(const p of sp||[]){let cur=clamp(p.a,0,dur);const end=clamp(p.b,0,dur);
+    for(const m of ms){if(m.b<=cur||m.a>=end)continue;
+      if(m.a-cur>.15)parts.push({a:cur,b:Math.min(m.a,end)});cur=Math.max(cur,m.b)}
+    if(end-cur>.15)parts.push({a:cur,b:end})}
+  parts.sort((x,y)=>x.a-y.a);
+  const out=[];
+  for(const p of parts){const l=out[out.length-1];
+    if(l&&p.a-l.b<.25&&!ms.some(m=>m.a< p.a&&m.b>l.b))l.b=Math.max(l.b,p.b);else out.push({a:p.a,b:p.b})}
+  return out}
+function showCleanBar(t,done,txt){cleanBarTake=t;cleanBarDone=!!done;
+  $('cleanTxt').textContent=txt||(done?'Versão limpa pronta. A original ficou guardada na aba Vídeos.'
+    :'Gravação pronta. Tiro os silêncios e o erro marcado de uma vez, sem abrir o editor.');
+  $('cleanBtn').textContent=done?'💾 Salvar na galeria':'✨ Salvar limpo';
+  $('cleanBtn').disabled=cleanBusy;$('cleanBar').hidden=false}
+function hideCleanBar(){$('cleanBar').hidden=true;cleanBarTake=null;cleanBarDone=false}
+$('cleanHide').onclick=hideCleanBar;
+$('cleanBtn').onclick=()=>{if(!cleanBarTake||cleanBusy)return;
+  if(cleanBarDone)saveTake(cleanBarTake);else saveClean(cleanBarTake)};
+async function saveClean(t){
+  if(cleanBusy||ed.busy||isRec()||!t)return;
+  cleanBusy=true;$('cleanBtn').disabled=true;renderTakes();
+  const marks=(t.marks||[]).filter(m=>m&&m.b>m.a);
+  try{
+    status('Salvar limpo: ouvindo a gravação e achando os cortes…');
+    await openEditor(t);
+    if(ed.take!==t)throw new Error('editor');
+    const dur=ed.dur||t.secs||0;
+    if(!(dur>0))throw new Error('duracao');
+    let sp=null;
+    try{let lv=t.lv,k=dur/(t.secs||dur);
+      if(!lv?.t?.length){prog('Ouvindo o áudio…',10);lv=lvFromBuf(await decodeTake(t));k=1}
+      sp=speechParts(lv,k,0,dur,S.silLvl)}catch(e){sp=null}
+    if(!sp||!sp.length){
+      if(!marks.length){prog('Não ouvi fala nessa gravação, então não cortei nada. A original está intacta — confira o volume da voz ou abra no editor (✂ Cortar).',0);
+        status('Não ouvi fala nessa gravação. Não cortei nada; a original está intacta.',true);return}
+      sp=[{a:0,b:dur}]} /* sem fala detectada, mas com erro marcado: corta só o marcado */
+    const parts=cleanParts(sp,marks,dur),tot=parts.reduce((x,p)=>x+p.b-p.a,0),cut=Math.max(0,dur-tot);
+    if(!parts.length||tot<.5){prog('Os cortes apagariam o vídeo quase todo, então não exportei nada. A original está intacta — confira as marcas de erro no editor (✂ Cortar).',0);
+      status('Não exportei: os cortes apagariam o vídeo quase todo. Original intacta.',true);return}
+    if(!marks.length&&cut<.4){closeEditor();
+      showCleanBar(t,true,`Já estava limpa: só ${fmt1(cut)} pra tirar. Salva direto, sem reprocessar.`);
+      status('Já estava limpa. Toque em Salvar na galeria.');return}
+    prog(`Cortando ${fmt1(cut)} de silêncio${marks.length?` e ${marks.length} erro(s) marcado(s)`:''}… deixe esta tela aberta.`,5);
+    const before=takes.length?takes[0].id:0;
+    await exportParts(parts,`${t.title.replace(/ \((limpa|cortada|sem silêncios|editada)\)$/,'')} (limpa)`,
+      len=>`Pronto! Versão limpa com ${fmt1(len)} — tirei ${fmt1(cut)}. Toque em Salvar na galeria.`);
+    const nt=takes[0];
+    if(nt&&nt.id>before&&/ \(limpa\)$/.test(nt.title)){closeEditor();
+      showCleanBar(nt,true,`Versão limpa pronta: ${fmt1(nt.secs)} (tirei ${fmt1(cut)}). A original ficou guardada na aba Vídeos.`);
+      status('Versão limpa pronta! Toque em Salvar na galeria.')}
+    /* cancelado: o exportParts já avisou no editor; a original continua intacta */
+  }catch(e){
+    ed.busy=false;busyUI(false);$('edSave').textContent='Salvar';
+    if(!$('editor').hidden)prog('Não consegui gerar a versão limpa agora. A gravação original está intacta, na aba Vídeos.',0);
+    status('Não consegui gerar a versão limpa. A original está intacta.',true);
+  }finally{cleanBusy=false;$('cleanBtn').disabled=false;renderTakes()}}
 
 /* ---------- melhorias 22/12/2026 (pedido do Alex, no app instalado) ----------
    área segura do Instagram · proteção/recuperação da gravação · roteiro na tela ·
