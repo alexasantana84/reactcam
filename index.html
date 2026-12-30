@@ -75,6 +75,8 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--line);border-rad
 .seg button{border:0;border-radius:0;background:transparent;color:var(--muted)}
 .seg button[aria-pressed=true]{background:#2d313a;color:var(--fg)}
 .seg4{grid-template-columns:repeat(4,1fr)}.seg4 button{font-size:13.5px;padding-inline:4px}
+.seg5{grid-template-columns:repeat(5,1fr)}.seg5 button{font-size:12.5px;padding-inline:2px}
+.remixBadge{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;padding:5px 11px;border-radius:99px;background:rgba(0,0,0,.62);border:1px solid rgba(255,255,255,.25);font:600 12.5px var(--body);color:#fff;pointer-events:none;white-space:nowrap}
 .seg3{grid-template-columns:repeat(3,1fr)}.seg3 button{font-size:13px;padding-inline:3px}
 .sub{display:flex;flex-direction:column;gap:12px}
 .stk{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.stk button{font-size:26px;padding:6px 0;min-width:0}
@@ -257,9 +259,10 @@ input[type=text]{width:100%;background:var(--field);color:var(--fg);border:1px s
       <div id="tele" class="tele" hidden><div id="teleTxt"></div></div>
       <div id="recTools" class="recTools" hidden><button id="markBtn">⚠ Marcar erro</button><span id="talkBadge" class="talkBadge">Você falando: 0%</span></div>
       <div id="recBadge" class="rec" hidden><i></i><span id="recTime">00:00</span></div>
+      <div id="remixBadge" class="remixBadge" hidden>Remix: cantinho</div>
       <div id="toast" class="toast"></div>
       <button id="pipQuick" class="pipq" hidden>▣ Esconder janela</button>
-      <div class="vq"><button id="rostoAuto" aria-pressed="true">🎙 Falou = pausa</button><button id="vozTroca">⇄ Trocar</button></div>
+      <div class="vq"><button id="rostoAuto" aria-pressed="true">🎙 Falou = pausa</button><button id="vozTroca">⇄ Trocar</button><button id="remixQuick" hidden>⛶ Tela cheia</button></div>
     </div>
     <div id="cleanBar" class="cleanBar" hidden><span id="cleanTxt"></span><button id="cleanBtn" class="primary">✨ Salvar limpo</button><button id="cleanHide" class="x" aria-label="Fechar">✕</button></div>
   </div>
@@ -312,12 +315,17 @@ input[type=text]{width:100%;background:var(--field);color:var(--fg);border:1px s
 
       <div class="pane" data-pane="tela" hidden>
         <p class="label">Modo da tela</p>
-        <div class="seg seg4"><button id="modeSplit">Dividida</button><button id="modeDest">Destaque</button><button id="modeFig">Figurinha</button><button id="modeFull">Tela cheia</button></div>
+        <div class="seg seg5"><button id="modeSplit">Dividida</button><button id="modeRemix">Remix</button><button id="modeDest">Destaque</button><button id="modeFig">Figurinha</button><button id="modeFull">Tela cheia</button></div>
         <div id="splitBox" class="sub">
         <p class="label">Quem fica em cima</p>
         <div class="seg"><button id="ordVid">🎬 Vídeo em cima</button><button id="ordCam">🙂 Você em cima</button></div>
         <label class="ctl">Altura do vídeo<span id="splitV" class="val">58%</span><input id="split" type="range" min="20" max="85" step="1"></label>
         <label class="ctl">Suavidade do degradê<span id="featherV" class="val">14%</span><input id="feather" type="range" min="0" max="40" step="1"></label>
+        </div>
+        <div id="remixBox" class="sub" hidden>
+        <p class="hint">Remix: o vídeo original fica na <b>tela toda</b> e você <b>na frente, no canto, só ouvindo e reagindo</b>. Gravando, <b>você começou a falar, sua câmera puxa para a tela toda</b> e o vídeo original <b>pausa</b> (não fica atrás). <b>Calou meio segundo, você volta para o cantinho</b> e o vídeo continua de onde parou. Se a detecção falhar, toque no botão <b>⛶ Tela cheia / ▣ Cantinho</b> na prévia. Arraste o cantinho para mudar de lugar e use a pinça para o tamanho.</p>
+        <label class="ctl">Tamanho do cantinho<span id="remixWV" class="val">42%</span><input id="remixW" type="range" min="20" max="55" step="1"></label>
+        <div class="row"><button id="remixReset">Voltar o cantinho ao lugar</button></div>
         </div>
         <div id="figBox" class="sub" hidden>
         <p class="hint">O vídeo ocupa a tela toda e você aparece recortado na frente, como figurinha. Arraste você na prévia para mudar de lugar e use a pinça para mudar o tamanho.</p>
@@ -527,7 +535,7 @@ const PRESETS=[P('Impacto','Anton','#ffffff','#000000',16,true,'none','pop'),P('
 
 /* ---------- estado salvo ---------- */
 const DEF={layout:'split',keyMode:'ia',fTol:60,fSize:60,fBorder:8,fShadow:true,fx:.5,fy:1,split:58,feather:14,facing:'user',swap:true,wm:true,wmSize:100,wmX:null,wmY:null,wmTimed:true,ns:'media',camQ:'1080',vZoom:100,cZoom:85,vX:0,vY:0,cX:0,cY:0,mirror:true,
- monVol:20,recVidVol:90,micVol:100,duck:true,duckLvl:'medio',voicePause:true,safe:true,script:'',scriptOn:false,scriptSpeed:40,fullMain:'cam',pauseRosto:true,pipOn:true,pipX:.72,pipY:.36,pipW:42,pipShape:'round',pipBorder:true,pipAR:'auto',dest:false,smRep:true,stickers:[],autoSil:false,silLvl:'medio',mode:'sem',camId:'',micId:'',res:'1080',fmt:'9:16',cat:'todas',
+ monVol:20,recVidVol:90,micVol:100,duck:true,duckLvl:'medio',voicePause:true,safe:true,script:'',scriptOn:false,scriptSpeed:40,fullMain:'cam',pauseRosto:true,pipOn:true,pipX:.72,pipY:.36,pipW:42,pipShape:'round',pipBorder:true,pipAR:'auto',dest:false,remixX:.22,remixY:.70,remixW:42,smRep:true,stickers:[],autoSil:false,silLvl:'medio',mode:'sem',camId:'',micId:'',res:'1080',fmt:'9:16',cat:'todas',
  L:{on:true,text:'VOCÊ NÃO VAI\nACREDITAR NISSO 😳',font:'Anton',size:11,fill:'#ffffff',stroke:'#000000',strokeW:16,shadow:true,box:'none',boxColor:'#ff2d2d',upper:true,anim:'pop',loop:true,speed:100,hold:4,x:.5,y:.13}};
 /* cada nível ajusta a cadeia inteira: passa-alta, presença, corte de chiado (hiss),
    passa-baixa, gate e compressor. Voz limpa reforçada (13/12/2026, pedido do Alex:
@@ -655,6 +663,42 @@ function drawFull(now){
     g.save();g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=H*.02;g.shadowOffsetY=H*.006;path(g,bw);g.fillStyle=bw?'#fff':'#000';g.fill();g.restore();
     g.save();path(g,0);g.clip();cover(g,src,sw,sh,x,y,w,h,1,0,0,mir);g.restore()}
   drawStickers(g);lettering(g,now);drawWatermark(g)}
+/* ---------- modo Remix (30/12/2026, pedido do Alex): o original na tela toda e
+   ele pequenininho no canto; falou, a camera dele puxa suave para a tela toda e o
+   original pausa (nao fica atras); calou ~0,45 s, volta suave para o cantinho e o
+   original retoma de onde pausou. remixP = 0 cantinho, 1 tela cheia; a transicao
+   dura ~320 ms e o que ele ve na previa e exatamente o que sai gravado. ---------- */
+let remixP=0,remixTarget=0,remixManual=false,remixResume=false,remixArmed=true,remixTalkT0=0,remixSilT0=0,remixFullT0=0,remixLastT=0,remixBox2=null,remixOpening=false,remixKeepArmed=false;
+const remixOn=()=>S.layout==='remix';
+function remixUI(){const on=remixOn(),b=$('remixBadge'),q=$('remixQuick');
+  b.hidden=!on;q.hidden=!on;if(!on)return;
+  const full=remixTarget===1,txt=full?'Remix: você na tela toda':'Remix: cantinho';
+  if(b.textContent!==txt)b.textContent=txt;
+  const qt=full?'▣ Cantinho':'⛶ Tela cheia';if(q.textContent!==qt)q.textContent=qt;
+  q.setAttribute('aria-pressed',full?'true':'false')}
+function remixSet(full,manual){remixTarget=full?1:0;if(manual)remixManual=true;
+  if(full)remixFullT0=performance.now();remixUI()}
+function drawRemix(now){
+  const dt=remixLastT?Math.min(80,now-remixLastT):16;remixLastT=now;
+  if(remixP!==remixTarget){const step=dt/320;remixP=remixTarget>remixP?Math.min(remixTarget,remixP+step):Math.max(remixTarget,remixP-step)}
+  const k=smoothstep(c01(remixP));
+  g.fillStyle='#000';g.fillRect(0,0,W,H);
+  if(k<1)mediaLayer(g,0,H);
+  const cw=(S.remixW||42)/100*W,ch=cw*4/3;
+  const cx0=clamp((S.remixX??.22)*W-cw/2,0,Math.max(0,W-cw)),cy0=clamp((S.remixY??.70)*H-ch/2,0,Math.max(0,H-ch));
+  const x=cx0*(1-k),y=cy0*(1-k),w=cw+(W-cw)*k,h=ch+(H-ch)*k;
+  remixBox2=k<.98?{x,y,w,h}:null;
+  const r=w*.07*(1-k);
+  if(cam.videoWidth){const bw=k<.98?Math.max(3,W*.006):0;
+    if(bw){g.save();g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=H*.018;g.shadowOffsetY=H*.005;
+      rrect(g,x-bw,y-bw,w+bw*2,h+bw*2,r+bw);g.fillStyle='#fff';g.fill();g.restore()}
+    g.save();if(r>1){rrect(g,x,y,w,h,r);g.clip()}
+    cover(g,cam,cam.videoWidth,cam.videoHeight,x,y,w,h,S.cZoom/100,S.cX*W*k,S.cY*H*k,S.mirror);g.restore()}
+  else{g.save();rrect(g,x,y,w,h,Math.max(r,12));g.fillStyle='rgba(20,22,28,.92)';g.fill();
+    g.fillStyle='#eeece6';g.textAlign='center';g.textBaseline='middle';
+    g.font=`600 ${Math.max(20,w*.11)}px Figtree, system-ui, sans-serif`;
+    g.fillText('Câmera desligada',x+w/2,y+h/2);g.restore()}
+  drawStickers(g);lettering(g,now);drawWatermark(g)}
 /* ---------- marca d'água do Alex: foto redonda com anel + nome + @ (estilo Instagram) ---------- */
 const wmImg=new Image();wmImg.src='data:image/jpeg;base64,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';
 let wmBox=null,wmWin='',wmWinT0=0,wmSoloT0=0;
@@ -692,6 +736,8 @@ function drawWatermark(c){if(!S.wm){wmBox=null;return}const alpha=wmAlpha();if(a
   const rostoCheio=typeof rostoOn!=='undefined'&&rostoOn&&mediaType==='video';
   let x=28*k,y=H-Math.max(H*.205,300*k)-bh;
   if(!rostoCheio&&S.layout==='split'&&S.swap)y=topPct()/100*H+H*.04;
+  else if(!rostoCheio&&S.layout==='remix'&&remixP<.5){
+    x=(S.remixX??.22)<.5?W-bw-28*k:28*k}
   else if(!rostoCheio&&S.layout==='full'&&S.fullMain==='vid'&&S.pipOn&&pipBox){
     x=clamp(pipBox.x+pipBox.w/2-bw/2,24*k,W-bw-24*k);
     y=pipBox.y+pipBox.h+18*k;if(y+bh>H-24*k)y=pipBox.y-bh-18*k;y=clamp(y,24*k,H-bh-24*k)}
@@ -729,7 +775,7 @@ function draw(now){
   g.save();g.globalAlpha=k;const z=1.12-.12*k;g.translate(W/2,H/2);g.scale(z,z);g.translate(-W/2,-H/2);g.fillStyle='#000';g.fillRect(0,0,W,H);camLayer(g,0,H);g.restore();
   drawStickers(g);lettering(g,now);drawWatermark(g)}
 function drawBase(now){
-  if(S.layout==='fig')return drawFig(now);if(S.layout==='full')return drawFull(now);
+  if(S.layout==='fig')return drawFig(now);if(S.layout==='full')return drawFull(now);if(S.layout==='remix')return drawRemix(now);
   const sy=topPct()/100*H,f=S.feather/100*H,a=Math.round(Math.max(0,sy-f/2)),b=Math.round(Math.min(H,sy+f/2));
   const top=S.swap?camLayer:mediaLayer,bottom=S.swap?mediaLayer:camLayer;
   g.fillStyle='#000';g.fillRect(0,0,W,H);
@@ -920,16 +966,34 @@ function gateTick(now){if(!anPre)return;const c0=nsCfg(),t=ac.currentTime;
   if(S.duck!==false&&duckTalk){duckLast=now;
     if(!duckOn){duckOn=true;duckF=DUCK[S.duckLvl]||DUCK.medio;duckApply(.04)}}
   else if(duckOn&&(S.duck===false||now-duckLast>450)){duckOn=false;duckF=1;duckApply(.15)}
+  /* REMIX: falou ~150 ms seguidos -> camera puxa para a tela toda e o original
+     pausa; calou ~0,45 s (e pelo menos ~0,9 s em tela cheia, para nao piscar em
+     pausa entre palavras) -> volta ao cantinho e o original retoma. So vale para
+     a pausa que a voz causou (remixResume) e gravando; o botao manual manda mais:
+     forcou na mao, a voz nao desfaz ate ele tocar de novo ou o video acabar. */
+  if(S.layout==='remix'&&isRec()&&mediaType==='video'&&!warming){
+    if(!talk){remixTalkT0=0;if(!remixSilT0)remixSilT0=now;
+      if(now-remixSilT0>500)remixArmed=true;
+      if(remixResume&&!remixManual&&remixTarget===1&&now-remixSilT0>=450&&now-remixFullT0>=900){
+        remixResume=false;remixArmed=true;remixKeepArmed=true;remixSet(false);
+        if(vid.paused&&!vid.ended)vid.play().catch(()=>{})}}
+    else{remixSilT0=0;
+      if(!remixManual&&remixArmed&&remixTarget===0&&(!vid.paused||remixOpening)&&!vid.ended){
+        if(!remixTalkT0)remixTalkT0=now;
+        else if(now-remixTalkT0>=150){const dur=vid.duration;
+          if(!(isFinite(dur)&&dur>0&&dur-vid.currentTime<.35)){
+            remixTalkT0=0;remixArmed=false;remixResume=!remixOpening;remixSet(true);vid.pause();
+            status('Remix: você na tela toda. Calou meio segundo, volta pro cantinho e o vídeo continua.')}}}}}
   /* falou = pausa: reaproveita a mesma detecção de voz do gate/ducking (com o anti-eco,
      então o som do próprio vídeo vazando no microfone não pausa sozinho). Exige ~120 ms
      de fala seguida para um clique ou ruído curto não pausar, e não pausa no finzinho
      do vídeo: ali ele deixa acabar, para entrar o fechamento só com o Alex. */
   if(!talk){vpTalkT0=0;if(!vpSilT0)vpSilT0=now;if(now-vpSilT0>500)vpArmed=true;
     /* calou ~0,45 s seguidos depois da pausa pela voz -> despausa sozinho */
-    if(vpResume&&S.voicePause!==false&&isRec()&&mediaType==='video'&&vid.paused&&!vid.ended&&now-vpSilT0>=450){
+    if(S.layout!=='remix'&&vpResume&&S.voicePause!==false&&isRec()&&mediaType==='video'&&vid.paused&&!vid.ended&&now-vpSilT0>=450){
       vpResume=false;vpKeepArmed=true;vid.play().catch(()=>{})}}
   else{vpSilT0=0;
-    if(S.voicePause!==false&&vpArmed&&isRec()&&mediaType==='video'&&!vid.paused&&!vid.ended&&!warming){
+    if(S.layout!=='remix'&&S.voicePause!==false&&vpArmed&&isRec()&&mediaType==='video'&&!vid.paused&&!vid.ended&&!warming){
       if(!vpTalkT0)vpTalkT0=now;
       else if(now-vpTalkT0>=120){const dur=vid.duration;
         if(!(isFinite(dur)&&dur>0&&dur-vid.currentTime<.35)){
@@ -991,7 +1055,7 @@ function loadFile(f){audio();if(url)URL.revokeObjectURL(url);url=URL.createObjec
   if(isImg(f)){vid.pause();vid.removeAttribute('src');vid.load();const im=new Image();
     im.onload=()=>{img=im;mediaType='image';mediaUI();status('Foto carregada. Arraste e use a pinça para enquadrar.')};
     im.onerror=()=>status(`Não consegui abrir a foto ${f.name}.`,true);im.src=url}
-  else{img=null;mediaType='video';rostoOn=false;vpResume=false;vcOk=false;vid.muted=true;vid.src=url;vid.load();loadVidAudio(f);mediaUI();status('Vídeo carregado. Use o ▶ embaixo da prévia.');warmVid()}}
+  else{img=null;mediaType='video';rostoOn=false;vpResume=false;remixManual=false;remixResume=false;remixSet(false);vcOk=false;vid.muted=true;vid.src=url;vid.load();loadVidAudio(f);mediaUI();status('Vídeo carregado. Use o ▶ embaixo da prévia.');warmVid()}}
 /* toca um instante em silêncio e pausa: o celular já deixa o vídeo pronto, então o play durante a gravação sai liso */
 function warmVid(){const go=async()=>{if(!ac||!vid.paused)return;warming=true;const m=gMon.gain.value,r=gRecVid.gain.value;gMon.gain.value=gRecVid.gain.value=0;
   try{await vid.play();await new Promise(r=>setTimeout(r,250));vid.pause();vid.currentTime=0}catch(e){}setTimeout(()=>warming=false,300);gMon.gain.value=m;gRecVid.gain.value=r;volumes()};
@@ -1029,13 +1093,13 @@ $('seek').onchange=()=>seeking=false;
 let guideT;
 function guide(){const sy=topPct(),f=S.feather,gd=$('guide');gd.style.top=Math.max(0,sy-f/2)+'%';gd.style.height=Math.max(.3,Math.min(100,sy+f/2)-Math.max(0,sy-f/2))+'%';
   gd.classList.add('show');clearTimeout(guideT);guideT=setTimeout(()=>gd.classList.remove('show'),900)}
-const SL={pipW:v=>v+'%',fTol:v=>v,fSize:v=>v+'%',fBorder:v=>v==0?'sem':v,split:v=>v+'%',feather:v=>v==0?'linha reta':v+'%',vZoom:v=>(v/100).toFixed(2)+'×',cZoom:v=>(v/100).toFixed(2)+'×',monVol:v=>v+'%',recVidVol:v=>v+'%',micVol:v=>v+'%',wmSize:v=>v+'%'};
+const SL={remixW:v=>v+'%',pipW:v=>v+'%',fTol:v=>v,fSize:v=>v+'%',fBorder:v=>v==0?'sem':v,split:v=>v+'%',feather:v=>v==0?'linha reta':v+'%',vZoom:v=>(v/100).toFixed(2)+'×',cZoom:v=>(v/100).toFixed(2)+'×',monVol:v=>v+'%',recVidVol:v=>v+'%',micVol:v=>v+'%',wmSize:v=>v+'%'};
 const LSL={lSize:['size',v=>(+v).toFixed(1)+'%'],lStrokeW:['strokeW',v=>v==0?'sem':v],lSpeed:['speed',v=>v+'%'],lHold:['hold',v=>v==0?'nunca':v+' s']};
 const LIN={lText:'text',lFill:'fill',lStroke:'stroke',lBoxColor:'boxColor',lBox:'box',lAnim:'anim'};
 const LCK={lOn:'on',lShadow:'shadow',lUpper:'upper',lLoop:'loop'};
 function sync(){
-  const ly=S.layout;$('modeSplit').setAttribute('aria-pressed',ly==='split');$('modeFig').setAttribute('aria-pressed',ly==='fig');$('modeFull').setAttribute('aria-pressed',ly==='full'&&!S.dest);$('modeDest').setAttribute('aria-pressed',ly==='full'&&!!S.dest);if(ly==='full'&&S.dest)$('modeFull').setAttribute('aria-pressed',false);$('destBox').hidden=!(ly==='full'&&S.dest);$('pipAR').value=S.pipAR||'auto';$('smRep').checked=S.smRep!==false;
-  $('splitBox').hidden=ly!=='split';$('figBox').hidden=ly!=='fig';$('fullBox').hidden=ly!=='full';$('cZoomRow').hidden=ly==='fig';
+  const ly=S.layout;$('modeSplit').setAttribute('aria-pressed',ly==='split');$('modeRemix').setAttribute('aria-pressed',ly==='remix');$('modeFig').setAttribute('aria-pressed',ly==='fig');$('modeFull').setAttribute('aria-pressed',ly==='full'&&!S.dest);$('modeDest').setAttribute('aria-pressed',ly==='full'&&!!S.dest);if(ly==='full'&&S.dest)$('modeFull').setAttribute('aria-pressed',false);$('destBox').hidden=!(ly==='full'&&S.dest);$('pipAR').value=S.pipAR||'auto';$('smRep').checked=S.smRep!==false;
+  $('splitBox').hidden=ly!=='split';$('remixBox').hidden=ly!=='remix';$('figBox').hidden=ly!=='fig';$('fullBox').hidden=ly!=='full';remixUI();$('cZoomRow').hidden=ly==='fig';
   $('fullCam').setAttribute('aria-pressed',S.fullMain!=='vid');$('fullVid').setAttribute('aria-pressed',S.fullMain==='vid');$('pipOn').checked=!!S.pipOn;$('pipShape').value=S.pipShape;$('pipBorder').checked=!!S.pipBorder;
   $('pipQuick').hidden=ly!=='full';$('pipQuick').textContent=S.pipOn?'▣ Esconder janela':'▣ Mostrar janela';$('autoSil').checked=!!S.autoSil;$('rostoAuto').setAttribute('aria-pressed',S.voicePause!==false);$('voicePauseOn').checked=S.voicePause!==false;$('silLvl').value=S.silLvl;
   $('keyIA').setAttribute('aria-pressed',S.keyMode==='ia');$('keyGreen').setAttribute('aria-pressed',S.keyMode==='green');$('tolRow').hidden=S.keyMode!=='green';$('fShadow').checked=!!S.fShadow;
@@ -1065,8 +1129,16 @@ $('mirror').onchange=e=>{S.mirror=e.target.checked;save()};
 $('wmOn').onchange=e=>{S.wm=e.target.checked;save()};
 $('wmTimed').onchange=e=>{S.wmTimed=e.target.checked;save();status(S.wmTimed?'Marca quando só você fala, no meio e no final.':'Marca o vídeo todo.')};
 $('wmReset').onclick=()=>{S.wmX=S.wmY=null;save();status('Marca de volta ao lugar automático, seguindo você.')};
-const setLayout=l=>{if(S.layout===l)return;S.layout=l;if(l==='fig'&&S.keyMode==='ia')loadSeg();sync();save();status({fig:'Modo figurinha: o vídeo fica atrás e você na frente.',split:'Tela dividida: vídeo em cima, você embaixo.',full:'Tela cheia: um na tela toda e o outro numa janela que você arrasta.'}[l])};
-$('modeSplit').onclick=()=>setLayout('split');$('modeFig').onclick=()=>setLayout('fig');$('modeFull').onclick=()=>{S.dest=false;S.layout==='full'?(sync(),save()):setLayout('full')};
+const setLayout=l=>{if(S.layout===l)return;S.layout=l;if(l==='fig'&&S.keyMode==='ia')loadSeg();sync();save();status({fig:'Modo figurinha: o vídeo fica atrás e você na frente.',split:'Tela dividida: você em cima, vídeo embaixo. Falou, pausa; calou, volta.',remix:'Remix: vídeo atrás, você na frente no canto ouvindo e reagindo. Falou, sua câmera puxa pra tela toda e o vídeo pausa; calou, volta pro cantinho.',full:'Tela cheia: um na tela toda e o outro numa janela que você arrasta.'}[l])};
+$('modeSplit').onclick=()=>setLayout('split');$('modeRemix').onclick=()=>{remixManual=false;remixResume=false;remixOpening=false;setRosto(false);remixSet(false);setLayout('remix')};
+$('remixReset').onclick=()=>{S.remixX=.22;S.remixY=.70;S.remixW=42;sync();save()};
+/* botao manual do Remix: forca tela cheia (pausando o original) ou volta ao
+   cantinho (retomando o original), caso a deteccao de voz falhe */
+$('remixQuick').onclick=()=>{if(!remixOn())return;const full=remixTarget===0;
+  remixResume=false;remixManual=full;remixSet(full);
+  if(mediaType==='video'&&vid.src){if(full&&!vid.paused&&!vid.ended)vid.pause();
+    else if(!full&&vid.paused&&!vid.ended)vid.play().catch(()=>{})}
+  status(full?'Remix manual: você na tela toda, vídeo pausado. Toque em Cantinho para voltar.':'Remix manual: você no cantinho, vídeo rolando. Toque em Tela cheia para puxar de novo.')} ;$('modeFig').onclick=()=>setLayout('fig');$('modeFull').onclick=()=>{S.dest=false;S.layout==='full'?(sync(),save()):setLayout('full')};
 const DPOS={t:{pipX:.5,pipY:.2,pipW:86,pipAR:'h'},m:{pipX:.5,pipY:.5,pipW:74,pipAR:'q'},b:{pipX:.5,pipY:.7,pipW:72,pipAR:'q'}};
 const destPos=k=>{Object.assign(S,DPOS[k]);sync();save()};
 $('modeDest').onclick=()=>{S.dest=true;S.fullMain='cam';S.pipOn=true;S.pipShape='round';S.pipBorder=false;if(S.layout!=='full')Object.assign(S,DPOS.b);S.layout='full';sync();save();status('Destaque: você na tela toda e o vídeo/foto na caixa. Arraste a caixa e use a pinça para o tamanho.')};
@@ -1081,9 +1153,10 @@ $('pipReset').onclick=()=>{S.pipX=.72;S.pipY=.36;S.pipW=42;sync();save()};$('pip
    comentário final. Deu play ou voltou o vídeo, volta o layout normal. */
 let rostoOn=false,rostoT0=0,warming=false;
 const setRosto=on=>{if(rostoOn===on)return;rostoOn=on;rostoT0=performance.now()};
-vid.addEventListener('ended',()=>{vpArmed=false;vpTalkT0=0;vpResume=false;if(mediaType==='video')setRosto(true)});
+vid.addEventListener('ended',()=>{vpArmed=false;vpTalkT0=0;vpResume=false;remixResume=false;if(mediaType==='video'){if(remixOn())remixSet(true);else setRosto(true)}});
 vid.addEventListener('play',()=>{vpResume=false;vpTalkT0=0;vpSilT0=0;
-  if(vpKeepArmed){vpKeepArmed=false;vpArmed=true}else vpArmed=false;setRosto(false)});
+  if(vpKeepArmed){vpKeepArmed=false;vpArmed=true}else vpArmed=false;setRosto(false);
+  if(remixOn()){remixManual=false;remixOpening=false;remixResume=false;remixArmed=remixKeepArmed;remixKeepArmed=false;remixSet(false)}});
 vid.addEventListener('seeked',()=>{vpResume=false;
   if(!vid.ended&&mediaType==='video'&&isFinite(vid.duration)&&vid.currentTime<vid.duration-.35)setRosto(false)});
 const setVoicePause=on=>{S.voicePause=on;if(!on)vpResume=false;sync();save();
@@ -1132,10 +1205,10 @@ const onText=p=>textBox&&p.x>=textBox.x&&p.x<=textBox.x+textBox.w&&p.y>=textBox.
 const inB=(b,p)=>b&&p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;
 const onWm=p=>S.wm&&wmBox&&p.x>=wmBox.x-34&&p.x<=wmBox.x+wmBox.w+34&&p.y>=wmBox.y-30&&p.y<=wmBox.y+wmBox.h+30;
 const which=p=>{if(onWm(p))return'w';for(let k=stBoxes.length-1;k>=0;k--)if(inB(stBoxes[k],p)){stI=stBoxes[k].i;return's'}
-  if(onText(p))return'L';if(S.layout==='full')return inB(pipBox,p)?'p':S.fullMain==='vid'?'v':'c';return which0(p)};
+  if(onText(p))return'L';if(S.layout==='remix')return inB(remixBox2,p)?'r':(remixP>.5?'c':'v');if(S.layout==='full')return inB(pipBox,p)?'p':S.fullMain==='vid'?'v':'c';return which0(p)};
 const which0=p=>S.layout==='fig'?(figBox&&p.x>=figBox.x&&p.x<=figBox.x+figBox.w&&p.y>=figBox.y&&p.y<=figBox.y+figBox.h?'f':'v'):((p.y<topPct()/100*H)!==!!S.swap?'v':'c');
-const zGet=()=>tgt==='w'?(S.wmSize||100):tgt==='s'?(S.stickers[stI]?.s||.14)*100:tgt==='p'?S.pipW:tgt==='f'?S.fSize:tgt==='L'?S.L.size:tgt==='v'?S.vZoom:S.cZoom;
-const zSet=v=>{if(!tgt||tgt==='x')return;if(tgt==='w')S.wmSize=Math.round(clamp(v,40,200)/5)*5;else if(tgt==='s'){const s=S.stickers[stI];if(s)s.s=clamp(v,4,60)/100}else if(tgt==='p')S.pipW=Math.round(clamp(v,15,95));else if(tgt==='f')S.fSize=Math.round(clamp(v,20,130));else if(tgt==='L')S.L.size=Math.round(clamp(v,3,25)*2)/2;else if(tgt==='v')S.vZoom=Math.round(clamp(v,50,300));else S.cZoom=Math.round(clamp(v,50,300));clearTimeout(zT);zT=setTimeout(sync,120)};
+const zGet=()=>tgt==='w'?(S.wmSize||100):tgt==='s'?(S.stickers[stI]?.s||.14)*100:tgt==='r'?S.remixW:tgt==='p'?S.pipW:tgt==='f'?S.fSize:tgt==='L'?S.L.size:tgt==='v'?S.vZoom:S.cZoom;
+const zSet=v=>{if(!tgt||tgt==='x')return;if(tgt==='w')S.wmSize=Math.round(clamp(v,40,200)/5)*5;else if(tgt==='s'){const s=S.stickers[stI];if(s)s.s=clamp(v,4,60)/100}else if(tgt==='r')S.remixW=Math.round(clamp(v,20,55));else if(tgt==='p')S.pipW=Math.round(clamp(v,15,95));else if(tgt==='f')S.fSize=Math.round(clamp(v,20,130));else if(tgt==='L')S.L.size=Math.round(clamp(v,3,25)*2)/2;else if(tgt==='v')S.vZoom=Math.round(clamp(v,50,300));else S.cZoom=Math.round(clamp(v,50,300));clearTimeout(zT);zT=setTimeout(sync,120)};
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const p=pos(e);pts.set(e.pointerId,p);if(pts.size===1){tgt=which(p);
     if(tgt==='w'){wmDown={t:performance.now(),x:p.x,y:p.y};
       if(S.wmX==null&&wmBox){S.wmX=(wmBox.x+wmBox.w/2)/W;S.wmY=(wmBox.y+wmBox.h/2)/H}}
@@ -1143,7 +1216,7 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const p=
   if(pts.size===2){wmDown=null;const[a,b]=[...pts.values()];if(onWm(a)||onWm(b))tgt='w';pinch0=Math.hypot(a.x-b.x,a.y-b.y);z0=zGet()}});
 cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)){cv.style.cursor=(onText(pos(e))||onWm(pos(e)))?'move':'';return}
   const p=pos(e),q=pts.get(e.pointerId);pts.set(e.pointerId,p);
-  if(pts.size===1){const dx=(p.x-q.x)/W,dy=(p.y-q.y)/H;if(tgt==='x')return;if(tgt==='w'){if(wmBox){S.wmX=clamp((S.wmX??.5)+dx,wmBox.w/2/W,1-wmBox.w/2/W);S.wmY=clamp((S.wmY??.5)+dy,wmBox.h/2/H,1-wmBox.h/2/H);wmBox.x=S.wmX*W-wmBox.w/2;wmBox.y=S.wmY*H-wmBox.h/2}}else if(tgt==='s'){const s=S.stickers[stI];if(s){s.x=c01(s.x+dx);s.y=c01(s.y+dy)}}else if(tgt==='p'){S.pipX=c01(S.pipX+dx);S.pipY=c01(S.pipY+dy)}else if(tgt==='L'){S.L.x=c01(S.L.x+dx);S.L.y=c01(S.L.y+dy)}else if(tgt==='f'){S.fx=clamp(S.fx+dx,0,1);S.fy=clamp(S.fy+dy,.2,1.4)}else if(tgt==='v'){S.vX+=dx;S.vY+=dy}else{S.cX+=dx;S.cY+=dy}}
+  if(pts.size===1){const dx=(p.x-q.x)/W,dy=(p.y-q.y)/H;if(tgt==='x')return;if(tgt==='w'){if(wmBox){S.wmX=clamp((S.wmX??.5)+dx,wmBox.w/2/W,1-wmBox.w/2/W);S.wmY=clamp((S.wmY??.5)+dy,wmBox.h/2/H,1-wmBox.h/2/H);wmBox.x=S.wmX*W-wmBox.w/2;wmBox.y=S.wmY*H-wmBox.h/2}}else if(tgt==='s'){const s=S.stickers[stI];if(s){s.x=c01(s.x+dx);s.y=c01(s.y+dy)}}else if(tgt==='r'){S.remixX=c01((S.remixX??.22)+dx);S.remixY=c01((S.remixY??.70)+dy)}else if(tgt==='p'){S.pipX=c01(S.pipX+dx);S.pipY=c01(S.pipY+dy)}else if(tgt==='L'){S.L.x=c01(S.L.x+dx);S.L.y=c01(S.L.y+dy)}else if(tgt==='f'){S.fx=clamp(S.fx+dx,0,1);S.fy=clamp(S.fy+dy,.2,1.4)}else if(tgt==='v'){S.vX+=dx;S.vY+=dy}else{S.cX+=dx;S.cY+=dy}}
   else if(pts.size===2&&pinch0){const[a,b]=[...pts.values()];zSet(z0*Math.hypot(a.x-b.x,a.y-b.y)/pinch0)}});
 const up=e=>{if(e.type==='pointerup'&&tgt==='w'&&wmDown&&pts.size===1){const p=pos(e),now=performance.now();
     if(now-wmDown.t<250&&Math.hypot(p.x-wmDown.x,p.y-wmDown.y)<14){
@@ -1170,7 +1243,7 @@ function startRec(){audio();if(!window.MediaRecorder){status('Este navegador nã
     partialClear(recSession);recSession='';showCleanBar(t);
     status('Gravação pronta! Toque em ✨ Salvar limpo: tiro os silêncios e o erro marcado de uma vez.');
     if(S.autoSil&&S.mode==='fone'&&t.lv){openEditor(t).then(()=>removeSil(true))}};
-  restart();txtGone=false;awake(true);rec.start(1000);recT0=Date.now();
+  restart();txtGone=false;remixManual=false;remixResume=false;remixArmed=true;remixTalkT0=0;remixSilT0=0;remixOpening=remixOn()&&mediaType==='video'&&vid.paused&&!vid.ended;if(remixOn()&&!remixOpening)remixSet(false);awake(true);rec.start(1000);recT0=Date.now();
   /* o gravador MP4 (iPhone/Chrome) nem sempre entrega os pedacos do timeslice
      sozinho: pedir a cada 1 s e o que faz a protecao/recuperacao guardar de
      verdade enquanto grava (auditoria 25/12/2026, teste sintetico) */
@@ -1178,7 +1251,7 @@ function startRec(){audio();if(!window.MediaRecorder){status('Este navegador nã
   $('recBadge').hidden=false;$('recTools').hidden=false;$('markBtn').textContent='⚠ Marcar erro';$('talkBadge').textContent='Você falando: 0%';
   $('recBtn').classList.add('on');$('recLabel').textContent='Parar';
   recIv=setInterval(()=>$('recTime').textContent=fmt((Date.now()-recT0)/1000).padStart(5,'0'),250)}
-function stopRec(){vpResume=false;clearInterval(recDataIv);if(rec&&rec.state!=='inactive')rec.stop();clearInterval(recIv);awake(false);$('fmt').disabled=$('res').disabled=false;
+function stopRec(){vpResume=false;remixManual=false;remixResume=false;remixOpening=false;remixSet(false);clearInterval(recDataIv);if(rec&&rec.state!=='inactive')rec.stop();clearInterval(recIv);awake(false);$('fmt').disabled=$('res').disabled=false;
   $('recBadge').hidden=true;$('recTools').hidden=true;$('recBtn').classList.remove('on');$('recLabel').textContent='Gravar';$('recTime').textContent='00:00'}
 /* ---------- gravações guardadas no aparelho ---------- */
 let dbP=null;const DB=()=>dbP||(dbP=new Promise((res,rej)=>{try{const q=indexedDB.open('reactcam',2);
