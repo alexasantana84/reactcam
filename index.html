@@ -334,7 +334,6 @@ input[type=text]{width:100%;background:var(--field);color:var(--fg);border:1px s
         <p id="keyHint" class="hint"></p>
         <label class="ctl" id="tolRow">Sensibilidade do verde<span id="fTolV" class="val">60</span><input id="fTol" type="range" min="10" max="140" step="1"></label>
         <label class="ctl">Tamanho de você<span id="fSizeV" class="val">60%</span><input id="fSize" type="range" min="20" max="130" step="1"></label>
-        <label class="ctl">Borda branca de figurinha<span id="fBorderV" class="val">8</span><input id="fBorder" type="range" min="0" max="30" step="1"></label>
         <div class="row"><label class="check grow"><input id="fShadow" type="checkbox"> Sombra atrás de você</label><button id="figReset">Voltar ao lugar</button></div>
         </div>
         <div id="fullBox" class="sub" hidden>
@@ -534,7 +533,7 @@ const PRESETS=[P('Impacto','Anton','#ffffff','#000000',16,true,'none','pop'),P('
  P('Ouro','Bungee','#ffb300','#2b1600',12,true,'none','shimmer'),P('Onda rosa','Titan One','#ffffff','#ff2d55',16,true,'none','wave')];
 
 /* ---------- estado salvo ---------- */
-const DEF={layout:'split',keyMode:'ia',fTol:60,fSize:60,fBorder:8,fShadow:true,fx:.5,fy:1,split:58,feather:14,facing:'user',swap:true,wm:true,wmSize:100,wmX:null,wmY:null,wmTimed:true,ns:'media',camQ:'1080',vZoom:100,cZoom:85,vX:0,vY:0,cX:0,cY:0,mirror:true,
+const DEF={layout:'split',keyMode:'ia',fTol:60,fSize:60,fBorder:0,fShadow:false,fx:.5,fy:1,split:58,feather:14,facing:'user',swap:true,wm:true,wmSize:100,wmX:null,wmY:null,wmTimed:true,ns:'media',camQ:'1080',vZoom:100,cZoom:85,vX:0,vY:0,cX:0,cY:0,mirror:true,
  monVol:20,recVidVol:90,micVol:100,duck:true,duckLvl:'medio',voicePause:true,safe:true,script:'',scriptOn:false,scriptSpeed:40,fullMain:'cam',pauseRosto:true,pipOn:true,pipX:.72,pipY:.36,pipW:42,pipShape:'round',pipBorder:true,pipAR:'auto',dest:false,remixX:.22,remixY:.70,remixW:42,smRep:true,stickers:[],autoSil:false,silLvl:'medio',mode:'sem',camId:'',micId:'',res:'1080',fmt:'9:16',cat:'todas',
  L:{on:true,text:'VOCÊ NÃO VAI\nACREDITAR NISSO 😳',font:'Anton',size:11,fill:'#ffffff',stroke:'#000000',strokeW:16,shadow:true,box:'none',boxColor:'#ff2d2d',upper:true,anim:'pop',loop:true,speed:100,hold:4,x:.5,y:.13}};
 /* cada nível ajusta a cadeia inteira: passa-alta, presença, corte de chiado (hiss),
@@ -546,7 +545,7 @@ const NS={desligada:{ns:false,agc:false,hp:10,gate:0,floor:1,lp:18000,pres:0,mud
  media:{ns:true,agc:false,hp:95,gate:3,floor:.025,lp:7500,pres:3.2,mud:-3.5,hiss:-10,comp:-27,ratio:3.8,mk:1.35,min:.7,hold:280,hint:'Recomendado. Anti-chiado: corta o chiado constante atrás da sua voz, inclusive comentando com o vídeo pausado, e sua fala sai normal, sem abafar.'},
  forte:{ns:true,agc:false,hp:115,gate:3.6,floor:.012,lp:6500,pres:3.4,mud:-4,hiss:-14,comp:-29,ratio:4.2,mk:1.45,min:.9,hold:240,hint:'Para lugar barulhento ou chiado forte: corta fundo e chiado com força, mantendo a voz clara.'}};
 const KEY='reactcam-v1';let stored={};try{stored=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
-const S={...DEF,...stored,L:{...DEF.L,...(stored.L||{})}};if(!S.nsV2){S.nsV2=1;S.ns='media'}if(!FW[S.L.font])S.L.font='Anton';
+const S={...DEF,...stored,L:{...DEF.L,...(stored.L||{})}};if(!S.nsV2){S.nsV2=1;S.ns='media'}if(!S.figSemBorda){S.figSemBorda=1;S.fBorder=0;S.fShadow=false}if(!FW[S.L.font])S.L.font='Anton';
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},200)};
 const nsCfg=()=>NS[S.ns]||NS.leve;
 /* anti-eco (migração única): o padrão antigo era Com fone com o volume que você ouve em 80%.
@@ -629,7 +628,7 @@ function cutout(now){
   if(segState!=='ok'){if(segState!=='err')loadSeg();return false}
   try{if(!maskImg||now-segRun>=50){segRun=now;const ts=Math.max(now,segTs+1);segTs=ts;const res=seg.segmentForVideo(cam,ts),cm=res.confidenceMasks[0],mw=cm.width,mh=cm.height,f=cm.getAsFloat32Array();
     if(!maskImg||maskImg.width!==mw||maskImg.height!==mh){maskImg=new ImageData(mw,mh)}const md=maskImg.data;
-    for(let i=0,j=3;i<f.length;i++,j+=4){const v=f[i];md[j]=v<.25?0:v>.75?255:(v-.25)*510}
+    for(let i=0,j=3;i<f.length;i++,j+=4){const v=f[i];md[j]=v<.32?0:v>.82?255:(v-.32)*510}
     res.close();if(mk.width!==mw||mk.height!==mh){mk.width=mw;mk.height=mh}mx.putImageData(maskImg,0,0)}
     px.globalCompositeOperation='destination-in';px.drawImage(mk,0,0,cw,ch);px.globalCompositeOperation='source-over';return true}
   catch(e){return false}}
@@ -640,13 +639,10 @@ function drawFig(now){
   else if(cutout(now)){
     const h=S.fSize/100*H,w=h*pc.width/pc.height,x=S.fx*W-w/2,y=S.fy*H-h;figBox={x,y,w,h};
     const draw1=(c,src)=>{c.save();if(S.mirror){c.translate(x+w,y);c.scale(-1,1);c.drawImage(src,0,0,w,h)}else c.drawImage(src,x,y,w,h);c.restore()};
-    if(S.fBorder>0){const bw=Math.ceil(w),bh=Math.ceil(h),pad=Math.ceil(S.fBorder/1000*H)+2;if(oc.width!==bw+pad*2||oc.height!==bh+pad*2){oc.width=bw+pad*2;oc.height=bh+pad*2}
-      ox.clearRect(0,0,oc.width,oc.height);const r=S.fBorder/1000*H,src=S.keyMode==='green'?pc:mk;
-      for(let i=0;i<16;i++){const an=i/16*Math.PI*2;ox.drawImage(src,pad+Math.cos(an)*r,pad+Math.sin(an)*r,bw,bh)}
-      ox.globalCompositeOperation='source-in';ox.fillStyle='#ffffff';ox.fillRect(0,0,oc.width,oc.height);ox.globalCompositeOperation='source-over';
-      g.save();if(S.fShadow){g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=H*.02;g.shadowOffsetY=H*.006}
-      if(S.mirror){g.translate(x+w+pad,y-pad);g.scale(-1,1);g.drawImage(oc,0,0)}else g.drawImage(oc,x-pad,y-pad);g.restore()}
-    else if(S.fShadow){g.save();g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=H*.02;g.shadowOffsetY=H*.006;draw1(g,pc);g.restore()}
+    /* SEM contorno branco na silhueta (30/12, print do Alex: "branca em mim"):
+       nada de dilatar a mascara e preencher de branco estilo adesivo. Recorte
+       limpo sobre o video, igual ao remix do Instagram. Sombra so se ele ligar. */
+    if(S.fShadow){g.save();g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=H*.02;g.shadowOffsetY=H*.006;draw1(g,pc);g.restore()}
     draw1(g,pc)}
   else{const k=Math.min(W,H)/1080;g.save();g.textAlign='center';g.fillStyle='rgba(0,0,0,.55)';rrect(g,W*.15,H*.66,W*.7,H*.07,24*k);g.fill();g.fillStyle='#eeece6';g.textBaseline='middle';g.font=`600 ${36*k}px Figtree, system-ui, sans-serif`;
     g.fillText(segState==='err'?'Recorte indisponível: use Pano verde':'Preparando o recorte…',W/2,H*.695);g.restore()}
@@ -689,9 +685,8 @@ function drawRemix(now){
   const x=cx0*(1-k),y=cy0*(1-k),w=cw+(W-cw)*k,h=ch+(H-ch)*k;
   remixBox2=k<.98?{x,y,w,h}:null;
   const r=w*.07*(1-k);
-  if(cam.videoWidth){const bw=k<.98?Math.max(3,W*.006):0;
-    if(bw){g.save();g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=H*.018;g.shadowOffsetY=H*.005;
-      rrect(g,x-bw,y-bw,w+bw*2,h+bw*2,r+bw);g.fillStyle='#fff';g.fill();g.restore()}
+  if(cam.videoWidth){/* sem borda branca nem sombra no cantinho: recorte seco,
+       cantos arredondados limpos, exatamente como o remix do Instagram (30/12) */
     g.save();if(r>1){rrect(g,x,y,w,h,r);g.clip()}
     cover(g,cam,cam.videoWidth,cam.videoHeight,x,y,w,h,S.cZoom/100,S.cX*W*k,S.cY*H*k,S.mirror);g.restore()}
   else{g.save();rrect(g,x,y,w,h,Math.max(r,12));g.fillStyle='rgba(20,22,28,.92)';g.fill();
@@ -1093,7 +1088,7 @@ $('seek').onchange=()=>seeking=false;
 let guideT;
 function guide(){const sy=topPct(),f=S.feather,gd=$('guide');gd.style.top=Math.max(0,sy-f/2)+'%';gd.style.height=Math.max(.3,Math.min(100,sy+f/2)-Math.max(0,sy-f/2))+'%';
   gd.classList.add('show');clearTimeout(guideT);guideT=setTimeout(()=>gd.classList.remove('show'),900)}
-const SL={remixW:v=>v+'%',pipW:v=>v+'%',fTol:v=>v,fSize:v=>v+'%',fBorder:v=>v==0?'sem':v,split:v=>v+'%',feather:v=>v==0?'linha reta':v+'%',vZoom:v=>(v/100).toFixed(2)+'×',cZoom:v=>(v/100).toFixed(2)+'×',monVol:v=>v+'%',recVidVol:v=>v+'%',micVol:v=>v+'%',wmSize:v=>v+'%'};
+const SL={remixW:v=>v+'%',pipW:v=>v+'%',fTol:v=>v,fSize:v=>v+'%',split:v=>v+'%',feather:v=>v==0?'linha reta':v+'%',vZoom:v=>(v/100).toFixed(2)+'×',cZoom:v=>(v/100).toFixed(2)+'×',monVol:v=>v+'%',recVidVol:v=>v+'%',micVol:v=>v+'%',wmSize:v=>v+'%'};
 const LSL={lSize:['size',v=>(+v).toFixed(1)+'%'],lStrokeW:['strokeW',v=>v==0?'sem':v],lSpeed:['speed',v=>v+'%'],lHold:['hold',v=>v==0?'nunca':v+' s']};
 const LIN={lText:'text',lFill:'fill',lStroke:'stroke',lBoxColor:'boxColor',lBox:'box',lAnim:'anim'};
 const LCK={lOn:'on',lShadow:'shadow',lUpper:'upper',lLoop:'loop'};
