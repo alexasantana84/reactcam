@@ -76,12 +76,12 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--line);border-rad
 .seg button[aria-pressed=true]{background:#2d313a;color:var(--fg)}
 .seg4{grid-template-columns:repeat(4,1fr)}.seg4 button{font-size:13.5px;padding-inline:4px}
 .seg5{grid-template-columns:repeat(5,1fr)}.seg5 button{font-size:12.5px;padding-inline:2px}
-.remixBadge{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;padding:5px 11px;border-radius:99px;background:rgba(0,0,0,.62);border:1px solid rgba(255,255,255,.25);font:600 12.5px var(--body);color:#fff;pointer-events:none;white-space:nowrap}
+.remixBadge{position:absolute;top:10px;right:10px;z-index:3;padding:5px 11px;border-radius:99px;background:rgba(0,0,0,.62);border:1px solid rgba(255,255,255,.25);font:600 12.5px var(--body);color:#fff;pointer-events:none;white-space:nowrap}
 .seg3{grid-template-columns:repeat(3,1fr)}.seg3 button{font-size:13px;padding-inline:3px}
 .sub{display:flex;flex-direction:column;gap:12px}
 .stk{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.stk button{font-size:26px;padding:6px 0;min-width:0}
 .stkw{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.stkw button{font:400 14px Anton,Impact,sans-serif;color:#ffe600;padding:8px 2px;min-width:0}
-.vq{position:absolute;bottom:10px;left:10px;z-index:3;display:flex;gap:6px}.vq button{padding:6px 11px;font-size:12.5px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px}.vq button[aria-pressed=true]{background:#e11d48;border-color:#e11d48}
+.vq{position:absolute;bottom:10px;left:10px;z-index:3;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 20px)}.vq button.pullBack{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;font-size:14px;padding:10px 14px;box-shadow:0 4px 18px rgba(0,0,0,.55)}.verBadge{position:absolute;top:10px;left:10px;z-index:3;padding:4px 9px;border-radius:99px;background:rgba(0,0,0,.62);border:1px solid rgba(255,255,255,.25);font:600 11.5px var(--body);color:#fff;pointer-events:none;white-space:nowrap}.vq button{padding:6px 11px;font-size:12.5px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px}.vq button[aria-pressed=true]{background:#e11d48;border-color:#e11d48}
 .pipq{position:absolute;top:10px;right:10px;z-index:3;padding:6px 11px;font-size:12.5px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px}
 .hint{font-size:13px;color:var(--muted);margin:0}
 .label{font-size:13px;color:var(--muted);margin:2px 0 -4px}
@@ -259,6 +259,7 @@ input[type=text]{width:100%;background:var(--field);color:var(--fg);border:1px s
       <div id="tele" class="tele" hidden><div id="teleTxt"></div></div>
       <div id="recTools" class="recTools" hidden><button id="markBtn">⚠ Marcar erro</button><span id="talkBadge" class="talkBadge">Você falando: 0%</span></div>
       <div id="recBadge" class="rec" hidden><i></i><span id="recTime">00:00</span></div>
+      <div id="verBadge" class="verBadge">v31/12 · figurinha puxa</div>
       <div id="remixBadge" class="remixBadge" hidden>Remix: cantinho</div>
       <div id="toast" class="toast"></div>
       <button id="pipQuick" class="pipq" hidden>▣ Esconder janela</button>
@@ -328,7 +329,7 @@ input[type=text]{width:100%;background:var(--field);color:var(--fg);border:1px s
         <div class="row"><button id="remixReset">Voltar o cantinho ao lugar</button></div>
         </div>
         <div id="figBox" class="sub" hidden>
-        <p class="hint">O vídeo ocupa a tela toda e você aparece recortado na frente, como figurinha. Arraste você na prévia para mudar de lugar e use a pinça para mudar o tamanho.</p>
+        <p class="hint">O vídeo ocupa a tela toda e você aparece recortado na frente, como figurinha, sem contorno branco. Gravando, <b>você começou a falar, sua câmera puxa para a tela toda</b>, só você, e o vídeo de trás <b>desaparece e pausa</b>. <b>Calar não volta</b>: você fica na tela toda o tempo que quiser. Só volta para a figurinha e só despausa o vídeo de trás quando <b>você apertar o botão ▶ Voltar e continuar o vídeo</b> na prévia. Arraste você na prévia para mudar de lugar e use a pinça para mudar o tamanho (só na figurinha, não na tela toda).</p>
         <p class="label">Como tirar o seu fundo</p>
         <div class="seg"><button id="keyIA">✨ Automático</button><button id="keyGreen">🟩 Pano verde</button></div>
         <p id="keyHint" class="hint"></p>
@@ -493,6 +494,19 @@ input[type=text]{width:100%;background:var(--field);color:var(--fg);border:1px s
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id),$$=s=>[...document.querySelectorAll(s)];
+const APP_VERSION='2026-12-31-figurinha-puxa';
+/* auto-atualizacao ao abrir (31/12/2026): o iPhone do Alex ja mostrou a versao
+   antiga em cache. Confere sem cache se o servidor tem versao nova e recarrega
+   UMA vez (sessionStorage trava o loop). Sem internet, abre com a copia que tem.
+   Nao toca em localStorage/IndexedDB: ajustes e gravacoes ficam intactos. */
+(async()=>{try{if(!/^https?:$/.test(location.protocol))return;
+  const u=new URL('index.html',location.href);u.search='vcheck='+Date.now();
+  const r=await fetch(u,{cache:'no-store'});if(!r.ok)return;
+  const m=(await r.text()).match(/APP_VERSION='([^']+)'/);
+  if(m&&m[1]!==APP_VERSION&&sessionStorage.getItem('rc-upd')!==m[1]){
+    sessionStorage.setItem('rc-upd',m[1]);
+    const t=new URL('index.html',location.href);t.search='v='+encodeURIComponent(m[1]);
+    location.replace(t.href)}}catch(e){}})();
 const cv=$('out'),g=cv.getContext('2d',{alpha:false}),band=document.createElement('canvas'),bg=band.getContext('2d');
 const vid=$('vid'),cam=$('cam'),edVid=$('edVid');
 let W=cv.width,H=cv.height;
@@ -602,6 +616,10 @@ function vidFrame(){vLive=!vid.paused&&!vid.seeking&&vid.readyState>=2&&vid.vide
   if(vLive)return (RVFC&&vcOk&&isRec())?vc:vid;
   if(!RVFC&&vid.videoWidth&&vid.readyState>=2){if(vcF!==fN){vcF=fN;if(++vcN%6===0||!vcOk)vcGrab()}return vcOk?vc:vid}return vcOk?vc:null}
 let _vf=null;const dims=f=>f===vid?[vid.videoWidth,vid.videoHeight]:f===cam?[cam.videoWidth,cam.videoHeight]:f===img?[img.naturalWidth,img.naturalHeight]:[f.width,f.height];
+/* camera em tela toda de verdade: zoom menor que 100% nao deixa moldura preta */
+const camFull=c=>{if(!cam.videoWidth)return empty(c,0,H,'Câmera desligada','Toque no botão vermelho');
+  const z=Math.max(1,S.cZoom/100),o=Math.min(1,z-1);
+  cover(c,cam,cam.videoWidth,cam.videoHeight,0,0,W,H,z,S.cX*W*o,S.cY*H*o,S.mirror)};
 const camLayer=(c,y0,y1)=>cam.videoWidth?cover(c,cam,cam.videoWidth,cam.videoHeight,0,y0,W,y1-y0,S.cZoom/100,S.cX*W,S.cY*H,S.mirror):empty(c,y0,y1,'Câmera desligada','Toque no botão vermelho');
 const mediaLayer=(c,y0,y1)=>{if(mediaType==='image'&&img&&img.naturalWidth)cover(c,img,img.naturalWidth,img.naturalHeight,0,y0,W,y1-y0,S.vZoom/100,S.vX*W,S.vY*H,false);
   else if(mediaType==='video'&&(_vf=vidFrame())){const f=_vf,[sw,sh]=dims(f);cover(c,f,sw,sh,0,y0,W,y1-y0,S.vZoom/100,S.vX*W,S.vY*H,false)}
@@ -633,19 +651,36 @@ function cutout(now){
     px.globalCompositeOperation='destination-in';px.drawImage(mk,0,0,cw,ch);px.globalCompositeOperation='source-over';return true}
   catch(e){return false}}
 function drawFig(now){
-  g.fillStyle='#000';g.fillRect(0,0,W,H);mediaLayer(g,0,H);figBox=null;
-  if(!cam.videoWidth){const k=Math.min(W,H)/1080;g.save();g.fillStyle='rgba(0,0,0,.55)';rrect(g,W*.2,H*.62,W*.6,H*.16,30*k);g.fill();g.textAlign='center';g.textBaseline='middle';
-    g.fillStyle='#eeece6';g.font=`600 ${44*k}px Figtree, system-ui, sans-serif`;g.fillText('🧍 Você aparece aqui',W/2,H*.68);g.fillStyle='#959ba6';g.font=`400 ${32*k}px Figtree, system-ui, sans-serif`;g.fillText('Toque no botão vermelho',W/2,H*.73);g.restore()}
+  /* FIGURINHA QUE PUXA (31/12/2026, pedido do Alex): ouvindo = original na tela
+     toda atras + ele recortado na frente, sem contorno branco. Falou = a camera
+     dele puxa suave (~0,32 s) para a tela toda, SEM recorte/mascara, e o video
+     do fundo desaparece (nao e desenhado) e pausa. Calar NAO volta: so o botao
+     manual volta para a figurinha e despausa o original. remixP e o progresso
+     compartilhado com o Remix (0 figurinha, 1 tela toda). */
+  const k=pullAdvance(now);
+  g.fillStyle='#000';g.fillRect(0,0,W,H);figBox=null;
+  if(k>=1){ /* tela toda: so ele, camera cheia sem mascara, fundo ausente */
+    camFull(g);
+    drawStickers(g);lettering(g,now);drawWatermark(g);return}
+  if(k<1)mediaLayer(g,0,H);
+  if(!cam.videoWidth){const kk=Math.min(W,H)/1080;g.save();g.fillStyle='rgba(0,0,0,.55)';rrect(g,W*.2,H*.62,W*.6,H*.16,30*kk);g.fill();g.textAlign='center';g.textBaseline='middle';
+    g.fillStyle='#eeece6';g.font=`600 ${44*kk}px Figtree, system-ui, sans-serif`;g.fillText('🧍 Você aparece aqui',W/2,H*.68);g.fillStyle='#959ba6';g.font=`400 ${32*kk}px Figtree, system-ui, sans-serif`;g.fillText('Toque no botão vermelho',W/2,H*.73);g.restore()}
   else if(cutout(now)){
-    const h=S.fSize/100*H,w=h*pc.width/pc.height,x=S.fx*W-w/2,y=S.fy*H-h;figBox={x,y,w,h};
-    const draw1=(c,src)=>{c.save();if(S.mirror){c.translate(x+w,y);c.scale(-1,1);c.drawImage(src,0,0,w,h)}else c.drawImage(src,x,y,w,h);c.restore()};
-    /* SEM contorno branco na silhueta (30/12, print do Alex: "branca em mim"):
-       nada de dilatar a mascara e preencher de branco estilo adesivo. Recorte
-       limpo sobre o video, igual ao remix do Instagram. Sombra so se ele ligar. */
-    if(S.fShadow){g.save();g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=H*.02;g.shadowOffsetY=H*.006;draw1(g,pc);g.restore()}
-    draw1(g,pc)}
-  else{const k=Math.min(W,H)/1080;g.save();g.textAlign='center';g.fillStyle='rgba(0,0,0,.55)';rrect(g,W*.15,H*.66,W*.7,H*.07,24*k);g.fill();g.fillStyle='#eeece6';g.textBaseline='middle';g.font=`600 ${36*k}px Figtree, system-ui, sans-serif`;
-    g.fillText(segState==='err'?'Recorte indisponível: use Pano verde':'Preparando o recorte…',W/2,H*.695);g.restore()}
+    const h0=S.fSize/100*H,w0=h0*pc.width/pc.height,x0=S.fx*W-w0/2,y0=S.fy*H-h0;
+    /* a figurinha cresce do lugar/tamanho salvos ate a tela toda */
+    const x=x0*(1-k),y=y0*(1-k),w=w0+(W-w0)*k,h=h0+(H-h0)*k;
+    if(k<.5&&remixTarget===0)figBox={x:x0,y:y0,w:w0,h:h0};
+    const draw1=(c,src,alpha)=>{c.save();c.globalAlpha*=alpha;
+      if(S.mirror){c.translate(x+w,y);c.scale(-1,1);c.drawImage(src,0,0,w,h)}else c.drawImage(src,x,y,w,h);c.restore()};
+    /* SEM contorno branco na silhueta (30/12): recorte limpo, igual ao remix do
+       Instagram. Sombra so se ele ligar. No fim do puxar, o recorte dissolve
+       para a camera cheia sem mascara (k de 0,65 a 1), sem piscar o fundo. */
+    if(S.fShadow&&k<.65){g.save();g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=H*.02;g.shadowOffsetY=H*.006;draw1(g,pc,1);g.restore()}
+    draw1(g,pc,k<.65?1:1-(k-.65)/.35);
+    if(k>=.65){g.save();g.globalAlpha=(k-.65)/.35;camFull(g);g.restore()}}
+  else{const kk=Math.min(W,H)/1080;g.save();g.textAlign='center';g.fillStyle='rgba(0,0,0,.55)';rrect(g,W*.15,H*.66,W*.7,H*.07,24*kk);g.fill();g.fillStyle='#eeece6';g.textBaseline='middle';g.font=`600 ${36*kk}px Figtree, system-ui, sans-serif`;
+    g.fillText(segState==='err'?'Recorte indisponível: use Pano verde':'Preparando o recorte…',W/2,H*.695);g.restore();
+    if(k>0){g.save();g.globalAlpha=k;camFull(g);g.restore()}}
   drawStickers(g);lettering(g,now);drawWatermark(g)}
 let pipBox=null,stBoxes=[];
 function drawFull(now){
@@ -666,18 +701,28 @@ function drawFull(now){
    dura ~320 ms e o que ele ve na previa e exatamente o que sai gravado. ---------- */
 let remixP=0,remixTarget=0,remixManual=false,remixResume=false,remixArmed=true,remixTalkT0=0,remixSilT0=0,remixFullT0=0,remixLastT=0,remixBox2=null,remixOpening=false,remixKeepArmed=false;
 const remixOn=()=>S.layout==='remix';
-function remixUI(){const on=remixOn(),b=$('remixBadge'),q=$('remixQuick');
+const figOn=()=>S.layout==='fig';
+const pullOn=()=>remixOn()||figOn(); /* modos em que a voz puxa a camera p/ tela toda */
+function remixUI(){const on=pullOn(),b=$('remixBadge'),q=$('remixQuick');
   b.hidden=!on;q.hidden=!on;if(!on)return;
-  const full=remixTarget===1,txt=full?'Remix: você na tela toda':'Remix: cantinho';
+  const full=remixTarget===1;
+  const txt=figOn()?(full?'Figurinha: você na tela toda':'Figurinha: ouvindo')
+                   :(full?'Remix: você na tela toda':'Remix: cantinho');
   if(b.textContent!==txt)b.textContent=txt;
-  const qt=full?'▣ Cantinho':'⛶ Tela cheia';if(q.textContent!==qt)q.textContent=qt;
+  /* na Figurinha o retorno e SO neste botao (31/12): rotulo claro e bem visivel */
+  const qt=figOn()?(full?(mediaType==='video'&&vid.ended?'▣ Voltar pra figurinha':'▶ Voltar e continuar o vídeo'):'⛶ Tela cheia')
+                  :(full?'▣ Cantinho':'⛶ Tela cheia');
+  if(q.textContent!==qt)q.textContent=qt;
+  q.classList.toggle('pullBack',figOn()&&full);
   q.setAttribute('aria-pressed',full?'true':'false')}
 function remixSet(full,manual){remixTarget=full?1:0;if(manual)remixManual=true;
   if(full)remixFullT0=performance.now();remixUI()}
-function drawRemix(now){
+function pullAdvance(now){
   const dt=remixLastT?Math.min(80,now-remixLastT):16;remixLastT=now;
   if(remixP!==remixTarget){const step=dt/320;remixP=remixTarget>remixP?Math.min(remixTarget,remixP+step):Math.max(remixTarget,remixP-step)}
-  const k=smoothstep(c01(remixP));
+  return smoothstep(c01(remixP))}
+function drawRemix(now){
+  const k=pullAdvance(now);
   g.fillStyle='#000';g.fillRect(0,0,W,H);
   if(k<1)mediaLayer(g,0,H);
   const cw=(S.remixW||42)/100*W,ch=cw*4/3;
@@ -733,6 +778,8 @@ function drawWatermark(c){if(!S.wm){wmBox=null;return}const alpha=wmAlpha();if(a
   if(!rostoCheio&&S.layout==='split'&&S.swap)y=topPct()/100*H+H*.04;
   else if(!rostoCheio&&S.layout==='remix'&&remixP<.5){
     x=(S.remixX??.22)<.5?W-bw-28*k:28*k}
+  else if(!rostoCheio&&S.layout==='fig'&&remixP<.5){
+    x=(S.fx??.5)<.5?W-bw-28*k:28*k}
   else if(!rostoCheio&&S.layout==='full'&&S.fullMain==='vid'&&S.pipOn&&pipBox){
     x=clamp(pipBox.x+pipBox.w/2-bw/2,24*k,W-bw-24*k);
     y=pipBox.y+pipBox.h+18*k;if(y+bh>H-24*k)y=pipBox.y-bh-18*k;y=clamp(y,24*k,H-bh-24*k)}
@@ -966,10 +1013,12 @@ function gateTick(now){if(!anPre)return;const c0=nsCfg(),t=ac.currentTime;
      pausa entre palavras) -> volta ao cantinho e o original retoma. So vale para
      a pausa que a voz causou (remixResume) e gravando; o botao manual manda mais:
      forcou na mao, a voz nao desfaz ate ele tocar de novo ou o video acabar. */
-  if(S.layout==='remix'&&isRec()&&mediaType==='video'&&!warming){
+  if(pullOn()&&isRec()&&mediaType==='video'&&!warming){
     if(!talk){remixTalkT0=0;if(!remixSilT0)remixSilT0=now;
       if(now-remixSilT0>500)remixArmed=true;
-      if(remixResume&&!remixManual&&remixTarget===1&&now-remixSilT0>=450&&now-remixFullT0>=900){
+      /* FIGURINHA (31/12): calar NAO volta nem despausa — so o botao manual.
+         O retorno por silencio continua valendo so no Remix. */
+      if(remixOn()&&remixResume&&!remixManual&&remixTarget===1&&now-remixSilT0>=450&&now-remixFullT0>=900){
         remixResume=false;remixArmed=true;remixKeepArmed=true;remixSet(false);
         if(vid.paused&&!vid.ended)vid.play().catch(()=>{})}}
     else{remixSilT0=0;
@@ -977,18 +1026,18 @@ function gateTick(now){if(!anPre)return;const c0=nsCfg(),t=ac.currentTime;
         if(!remixTalkT0)remixTalkT0=now;
         else if(now-remixTalkT0>=150){const dur=vid.duration;
           if(!(isFinite(dur)&&dur>0&&dur-vid.currentTime<.35)){
-            remixTalkT0=0;remixArmed=false;remixResume=!remixOpening;remixSet(true);vid.pause();
-            status('Remix: você na tela toda. Calou meio segundo, volta pro cantinho e o vídeo continua.')}}}}}
+            remixTalkT0=0;remixArmed=false;remixResume=remixOn()&&!remixOpening;remixSet(true);vid.pause();
+            status(figOn()?'Você na tela toda. O vídeo de trás só volta quando você apertar ▶ Voltar e continuar o vídeo.':'Remix: você na tela toda. Calou meio segundo, volta pro cantinho e o vídeo continua.')}}}}}
   /* falou = pausa: reaproveita a mesma detecção de voz do gate/ducking (com o anti-eco,
      então o som do próprio vídeo vazando no microfone não pausa sozinho). Exige ~120 ms
      de fala seguida para um clique ou ruído curto não pausar, e não pausa no finzinho
      do vídeo: ali ele deixa acabar, para entrar o fechamento só com o Alex. */
   if(!talk){vpTalkT0=0;if(!vpSilT0)vpSilT0=now;if(now-vpSilT0>500)vpArmed=true;
     /* calou ~0,45 s seguidos depois da pausa pela voz -> despausa sozinho */
-    if(S.layout!=='remix'&&vpResume&&S.voicePause!==false&&isRec()&&mediaType==='video'&&vid.paused&&!vid.ended&&now-vpSilT0>=450){
+    if(!pullOn()&&vpResume&&S.voicePause!==false&&isRec()&&mediaType==='video'&&vid.paused&&!vid.ended&&now-vpSilT0>=450){
       vpResume=false;vpKeepArmed=true;vid.play().catch(()=>{})}}
   else{vpSilT0=0;
-    if(S.layout!=='remix'&&S.voicePause!==false&&vpArmed&&isRec()&&mediaType==='video'&&!vid.paused&&!vid.ended&&!warming){
+    if(!pullOn()&&S.voicePause!==false&&vpArmed&&isRec()&&mediaType==='video'&&!vid.paused&&!vid.ended&&!warming){
       if(!vpTalkT0)vpTalkT0=now;
       else if(now-vpTalkT0>=120){const dur=vid.duration;
         if(!(isFinite(dur)&&dur>0&&dur-vid.currentTime<.35)){
@@ -1050,7 +1099,7 @@ function loadFile(f){audio();if(url)URL.revokeObjectURL(url);url=URL.createObjec
   if(isImg(f)){vid.pause();vid.removeAttribute('src');vid.load();const im=new Image();
     im.onload=()=>{img=im;mediaType='image';mediaUI();status('Foto carregada. Arraste e use a pinça para enquadrar.')};
     im.onerror=()=>status(`Não consegui abrir a foto ${f.name}.`,true);im.src=url}
-  else{img=null;mediaType='video';rostoOn=false;vpResume=false;remixManual=false;remixResume=false;remixSet(false);vcOk=false;vid.muted=true;vid.src=url;vid.load();loadVidAudio(f);mediaUI();status('Vídeo carregado. Use o ▶ embaixo da prévia.');warmVid()}}
+  else{img=null;mediaType='video';rostoOn=false;vpResume=false;remixManual=false;remixResume=false;remixOpening=false;remixP=0;remixSet(false);vcOk=false;vid.muted=true;vid.src=url;vid.load();loadVidAudio(f);mediaUI();status('Vídeo carregado. Use o ▶ embaixo da prévia.');warmVid()}}
 /* toca um instante em silêncio e pausa: o celular já deixa o vídeo pronto, então o play durante a gravação sai liso */
 function warmVid(){const go=async()=>{if(!ac||!vid.paused)return;warming=true;const m=gMon.gain.value,r=gRecVid.gain.value;gMon.gain.value=gRecVid.gain.value=0;
   try{await vid.play();await new Promise(r=>setTimeout(r,250));vid.pause();vid.currentTime=0}catch(e){}setTimeout(()=>warming=false,300);gMon.gain.value=m;gRecVid.gain.value=r;volumes()};
@@ -1124,16 +1173,37 @@ $('mirror').onchange=e=>{S.mirror=e.target.checked;save()};
 $('wmOn').onchange=e=>{S.wm=e.target.checked;save()};
 $('wmTimed').onchange=e=>{S.wmTimed=e.target.checked;save();status(S.wmTimed?'Marca quando só você fala, no meio e no final.':'Marca o vídeo todo.')};
 $('wmReset').onclick=()=>{S.wmX=S.wmY=null;save();status('Marca de volta ao lugar automático, seguindo você.')};
-const setLayout=l=>{if(S.layout===l)return;S.layout=l;if(l==='fig'&&S.keyMode==='ia')loadSeg();sync();save();status({fig:'Modo figurinha: o vídeo fica atrás e você na frente.',split:'Tela dividida: você em cima, vídeo embaixo. Falou, pausa; calou, volta.',remix:'Remix: vídeo atrás, você na frente no canto ouvindo e reagindo. Falou, sua câmera puxa pra tela toda e o vídeo pausa; calou, volta pro cantinho.',full:'Tela cheia: um na tela toda e o outro numa janela que você arrasta.'}[l])};
-$('modeSplit').onclick=()=>setLayout('split');$('modeRemix').onclick=()=>{remixManual=false;remixResume=false;remixOpening=false;setRosto(false);remixSet(false);setLayout('remix')};
+const setLayout=l=>{if(S.layout===l)return;
+  /* trocar de modo no meio: sair de um modo que puxa desfaz a tela toda; se a voz
+     tinha pausado o original e esta gravando, ele retoma no modo novo. Entrar na
+     Figurinha/Remix com o original pausado pela voz (tela dividida) ja entra em
+     tela toda comentando; pausado na mao vira abertura (falar puxa). */
+  const wasPull=pullOn(),willPull=l==='remix'||l==='fig';
+  if(wasPull&&!willPull){const resumeVid=isRec()&&mediaType==='video'&&vid.paused&&!vid.ended&&(remixResume||remixManual);
+    remixManual=false;remixResume=false;remixOpening=false;remixP=0;remixSet(false);
+    if(resumeVid)vid.play().catch(()=>{})}
+  S.layout=l;
+  /* fig->remix em tela toda: o Remix volta a valer a regra dele (calou, volta);
+     remix->fig: passa a valer a do Alex na Figurinha (so o botao volta) */
+  if(wasPull&&willPull&&remixTarget===1&&mediaType==='video'&&vid.paused&&!vid.ended&&!remixManual)
+    remixResume=l==='remix';
+  if(willPull&&isRec()&&mediaType==='video'&&vid.paused&&!vid.ended){
+    if(vpResume){vpResume=false;remixResume=l==='remix';remixManual=false;remixOpening=false;remixSet(true)}
+    else if(remixTarget===0){remixOpening=true;remixArmed=true}}if(l==='fig'&&S.keyMode==='ia')loadSeg();sync();save();status({fig:'Figurinha: vídeo atrás, você recortado na frente. Falou, puxa pra tela toda e o vídeo pausa; só volta no botão ▶ Voltar e continuar o vídeo.',split:'Tela dividida: você em cima, vídeo embaixo. Falou, pausa; calou, volta.',remix:'Remix: vídeo atrás, você na frente no canto ouvindo e reagindo. Falou, sua câmera puxa pra tela toda e o vídeo pausa; calou, volta pro cantinho.',full:'Tela cheia: um na tela toda e o outro numa janela que você arrasta.'}[l])};
+$('modeSplit').onclick=()=>setLayout('split');$('modeRemix').onclick=()=>{setRosto(false);if(!pullOn()){remixManual=false;remixResume=false;remixOpening=false;remixP=0;remixSet(false)}setLayout('remix')};
 $('remixReset').onclick=()=>{S.remixX=.22;S.remixY=.70;S.remixW=42;sync();save()};
 /* botao manual do Remix: forca tela cheia (pausando o original) ou volta ao
    cantinho (retomando o original), caso a deteccao de voz falhe */
-$('remixQuick').onclick=()=>{if(!remixOn())return;const full=remixTarget===0;
-  remixResume=false;remixManual=full;remixSet(full);
+$('remixQuick').onclick=()=>{if(!pullOn())return;const full=remixTarget===0;
+  remixResume=false;remixManual=full;remixOpening=false;
+  /* voltou na mao ainda falando: nao puxa de novo na hora; rearma so apos
+     ~500 ms de silencio (gateTick), ai a proxima fala puxa outra vez */
+  if(!full){remixArmed=false;remixKeepArmed=false}
+  remixSet(full);
   if(mediaType==='video'&&vid.src){if(full&&!vid.paused&&!vid.ended)vid.pause();
     else if(!full&&vid.paused&&!vid.ended)vid.play().catch(()=>{})}
-  status(full?'Remix manual: você na tela toda, vídeo pausado. Toque em Cantinho para voltar.':'Remix manual: você no cantinho, vídeo rolando. Toque em Tela cheia para puxar de novo.')} ;$('modeFig').onclick=()=>setLayout('fig');$('modeFull').onclick=()=>{S.dest=false;S.layout==='full'?(sync(),save()):setLayout('full')};
+  status(figOn()?(full?'Você na tela toda, vídeo de trás pausado. Só volta quando você apertar ▶ Voltar e continuar o vídeo.':'Figurinha de novo: vídeo de trás continuando de onde pausou.')
+                :(full?'Remix manual: você na tela toda, vídeo pausado. Toque em Cantinho para voltar.':'Remix manual: você no cantinho, vídeo rolando. Toque em Tela cheia para puxar de novo.'))};$('modeFig').onclick=()=>{setRosto(false);if(!pullOn()){remixManual=false;remixResume=false;remixOpening=false;remixP=0;remixSet(false)}setLayout('fig')};$('modeFull').onclick=()=>{S.dest=false;S.layout==='full'?(sync(),save()):setLayout('full')};
 const DPOS={t:{pipX:.5,pipY:.2,pipW:86,pipAR:'h'},m:{pipX:.5,pipY:.5,pipW:74,pipAR:'q'},b:{pipX:.5,pipY:.7,pipW:72,pipAR:'q'}};
 const destPos=k=>{Object.assign(S,DPOS[k]);sync();save()};
 $('modeDest').onclick=()=>{S.dest=true;S.fullMain='cam';S.pipOn=true;S.pipShape='round';S.pipBorder=false;if(S.layout!=='full')Object.assign(S,DPOS.b);S.layout='full';sync();save();status('Destaque: você na tela toda e o vídeo/foto na caixa. Arraste a caixa e use a pinça para o tamanho.')};
@@ -1148,12 +1218,15 @@ $('pipReset').onclick=()=>{S.pipX=.72;S.pipY=.36;S.pipW=42;sync();save()};$('pip
    comentário final. Deu play ou voltou o vídeo, volta o layout normal. */
 let rostoOn=false,rostoT0=0,warming=false;
 const setRosto=on=>{if(rostoOn===on)return;rostoOn=on;rostoT0=performance.now()};
-vid.addEventListener('ended',()=>{vpArmed=false;vpTalkT0=0;vpResume=false;remixResume=false;if(mediaType==='video'){if(remixOn())remixSet(true);else setRosto(true)}});
+vid.addEventListener('ended',()=>{vpArmed=false;vpTalkT0=0;vpResume=false;remixResume=false;remixOpening=false;if(mediaType==='video'){if(pullOn())remixSet(true);else setRosto(true)}});
 vid.addEventListener('play',()=>{vpResume=false;vpTalkT0=0;vpSilT0=0;
   if(vpKeepArmed){vpKeepArmed=false;vpArmed=true}else vpArmed=false;setRosto(false);
-  if(remixOn()){remixManual=false;remixOpening=false;remixResume=false;remixArmed=remixKeepArmed;remixKeepArmed=false;remixSet(false)}});
+  if(pullOn()){remixManual=false;remixOpening=false;remixResume=false;remixArmed=remixKeepArmed;remixKeepArmed=false;remixSet(false)}});
 vid.addEventListener('seeked',()=>{vpResume=false;
-  if(!vid.ended&&mediaType==='video'&&isFinite(vid.duration)&&vid.currentTime<vid.duration-.35)setRosto(false)});
+  if(!vid.ended&&mediaType==='video'&&isFinite(vid.duration)&&vid.currentTime<vid.duration-.35){
+    setRosto(false);
+    /* voltou o video na mao (seek) depois do fim: sai da tela toda dos modos que puxam */
+    if(pullOn()&&vid.ended===false&&remixTarget===1&&!isRec()){remixManual=false;remixResume=false;remixSet(false)}}});
 const setVoicePause=on=>{S.voicePause=on;if(!on)vpResume=false;sync();save();
   status(on?'Ligado: falou, pausa na tela dividida; calou meio segundo, volta sozinho. Acabou o vídeo, fica só você.':'Desligado: o vídeo não pausa quando você fala. Acabou o vídeo, fica só você.')};
 $('rostoAuto').onclick=()=>setVoicePause(S.voicePause===false);
@@ -1201,7 +1274,7 @@ const inB=(b,p)=>b&&p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;
 const onWm=p=>S.wm&&wmBox&&p.x>=wmBox.x-34&&p.x<=wmBox.x+wmBox.w+34&&p.y>=wmBox.y-30&&p.y<=wmBox.y+wmBox.h+30;
 const which=p=>{if(onWm(p))return'w';for(let k=stBoxes.length-1;k>=0;k--)if(inB(stBoxes[k],p)){stI=stBoxes[k].i;return's'}
   if(onText(p))return'L';if(S.layout==='remix')return inB(remixBox2,p)?'r':(remixP>.5?'c':'v');if(S.layout==='full')return inB(pipBox,p)?'p':S.fullMain==='vid'?'v':'c';return which0(p)};
-const which0=p=>S.layout==='fig'?(figBox&&p.x>=figBox.x&&p.x<=figBox.x+figBox.w&&p.y>=figBox.y&&p.y<=figBox.y+figBox.h?'f':'v'):((p.y<topPct()/100*H)!==!!S.swap?'v':'c');
+const which0=p=>S.layout==='fig'?(remixTarget===0&&remixP<.5&&figBox&&p.x>=figBox.x&&p.x<=figBox.x+figBox.w&&p.y>=figBox.y&&p.y<=figBox.y+figBox.h?'f':'v'):((p.y<topPct()/100*H)!==!!S.swap?'v':'c');
 const zGet=()=>tgt==='w'?(S.wmSize||100):tgt==='s'?(S.stickers[stI]?.s||.14)*100:tgt==='r'?S.remixW:tgt==='p'?S.pipW:tgt==='f'?S.fSize:tgt==='L'?S.L.size:tgt==='v'?S.vZoom:S.cZoom;
 const zSet=v=>{if(!tgt||tgt==='x')return;if(tgt==='w')S.wmSize=Math.round(clamp(v,40,200)/5)*5;else if(tgt==='s'){const s=S.stickers[stI];if(s)s.s=clamp(v,4,60)/100}else if(tgt==='r')S.remixW=Math.round(clamp(v,20,55));else if(tgt==='p')S.pipW=Math.round(clamp(v,15,95));else if(tgt==='f')S.fSize=Math.round(clamp(v,20,130));else if(tgt==='L')S.L.size=Math.round(clamp(v,3,25)*2)/2;else if(tgt==='v')S.vZoom=Math.round(clamp(v,50,300));else S.cZoom=Math.round(clamp(v,50,300));clearTimeout(zT);zT=setTimeout(sync,120)};
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const p=pos(e);pts.set(e.pointerId,p);if(pts.size===1){tgt=which(p);
@@ -1238,7 +1311,7 @@ function startRec(){audio();if(!window.MediaRecorder){status('Este navegador nã
     partialClear(recSession);recSession='';showCleanBar(t);
     status('Gravação pronta! Toque em ✨ Salvar limpo: tiro os silêncios e o erro marcado de uma vez.');
     if(S.autoSil&&S.mode==='fone'&&t.lv){openEditor(t).then(()=>removeSil(true))}};
-  restart();txtGone=false;remixManual=false;remixResume=false;remixArmed=true;remixTalkT0=0;remixSilT0=0;remixOpening=remixOn()&&mediaType==='video'&&vid.paused&&!vid.ended;if(remixOn()&&!remixOpening)remixSet(false);awake(true);rec.start(1000);recT0=Date.now();
+  restart();txtGone=false;remixManual=false;remixResume=false;remixArmed=true;remixTalkT0=0;remixSilT0=0;remixOpening=pullOn()&&mediaType==='video'&&vid.paused&&!vid.ended;if(pullOn()&&!remixOpening){remixP=0;remixSet(false)}$('verBadge').hidden=true;$('cleanBar').hidden=true;awake(true);rec.start(1000);recT0=Date.now();
   /* o gravador MP4 (iPhone/Chrome) nem sempre entrega os pedacos do timeslice
      sozinho: pedir a cada 1 s e o que faz a protecao/recuperacao guardar de
      verdade enquanto grava (auditoria 25/12/2026, teste sintetico) */
@@ -1246,7 +1319,7 @@ function startRec(){audio();if(!window.MediaRecorder){status('Este navegador nã
   $('recBadge').hidden=false;$('recTools').hidden=false;$('markBtn').textContent='⚠ Marcar erro';$('talkBadge').textContent='Você falando: 0%';
   $('recBtn').classList.add('on');$('recLabel').textContent='Parar';
   recIv=setInterval(()=>$('recTime').textContent=fmt((Date.now()-recT0)/1000).padStart(5,'0'),250)}
-function stopRec(){vpResume=false;remixManual=false;remixResume=false;remixOpening=false;remixSet(false);clearInterval(recDataIv);if(rec&&rec.state!=='inactive')rec.stop();clearInterval(recIv);awake(false);$('fmt').disabled=$('res').disabled=false;
+function stopRec(){vpResume=false;remixManual=false;remixResume=false;remixOpening=false;remixSet(false);$('verBadge').hidden=false;clearInterval(recDataIv);if(rec&&rec.state!=='inactive')rec.stop();clearInterval(recIv);awake(false);$('fmt').disabled=$('res').disabled=false;
   $('recBadge').hidden=true;$('recTools').hidden=true;$('recBtn').classList.remove('on');$('recLabel').textContent='Gravar';$('recTime').textContent='00:00'}
 /* ---------- gravações guardadas no aparelho ---------- */
 let dbP=null;const DB=()=>dbP||(dbP=new Promise((res,rej)=>{try{const q=indexedDB.open('reactcam',2);
