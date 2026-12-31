@@ -259,7 +259,7 @@ input[type=text]{width:100%;background:var(--field);color:var(--fg);border:1px s
       <div id="tele" class="tele" hidden><div id="teleTxt"></div></div>
       <div id="recTools" class="recTools" hidden><button id="markBtn">⚠ Marcar erro</button><span id="talkBadge" class="talkBadge">Você falando: 0%</span></div>
       <div id="recBadge" class="rec" hidden><i></i><span id="recTime">00:00</span></div>
-      <div id="verBadge" class="verBadge">v31/12 · figurinha puxa</div>
+      <div id="verBadge" class="verBadge">v31/12 · áudio limpo</div>
       <div id="remixBadge" class="remixBadge" hidden>Remix: cantinho</div>
       <div id="toast" class="toast"></div>
       <button id="pipQuick" class="pipq" hidden>▣ Esconder janela</button>
@@ -494,7 +494,7 @@ input[type=text]{width:100%;background:var(--field);color:var(--fg);border:1px s
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id),$$=s=>[...document.querySelectorAll(s)];
-const APP_VERSION='2026-12-31-figurinha-puxa';
+const APP_VERSION='2026-12-31-audio-limpo';
 /* auto-atualizacao ao abrir (31/12/2026): o iPhone do Alex ja mostrou a versao
    antiga em cache. Confere sem cache se o servidor tem versao nova e recarrega
    UMA vez (sessionStorage trava o loop). Sem internet, abre com a copia que tem.
@@ -897,7 +897,7 @@ function lettering(c,now){
   c.restore()}
 
 /* ---------- áudio: o que você ouve é separado do que é gravado ---------- */
-let ac,hp,gate,anPre,pbuf,fbuf,lpF,presF,mudF,hissF,compN,mkN,vSrc,gMon,gRecVid,gMic,dest,micSrc,an,abuf,anRef,rbuf,edSrc,edMon,edDest,edGain;
+let ac,hp,gate,anPre,pbuf,fbuf,lpF,presF,mudF,hissF,compN,mkN,vSrc,gMon,gRecVid,gMic,gMaster,dest,micSrc,an,abuf,anRef,rbuf,edSrc,edMon,edDest,edGain;
 function audio(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();dest=ac.createMediaStreamDestination();
   gMon=ac.createGain();gRecVid=ac.createGain();gMic=ac.createGain();hp=ac.createBiquadFilter();hp.type='highpass';hp.Q.value=.7;
   /* voz limpa: tira o abafado, dá presença, corta o chiado, fecha o fundo entre as falas
@@ -905,13 +905,22 @@ function audio(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)(
   const bq=(t,f,q,gn)=>{const b=ac.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;if(gn!=null)b.gain.value=gn;return b};
   const mud=mudF=bq('peaking',250,1,-3.5),pres=presF=bq('peaking',3500,.9,3.2),lp=lpF=bq('lowpass',7500,.7),
     hiss=hissF=bq('peaking',6800,.55,-10),dl=ac.createDelay(.1);dl.delayTime.value=.045;gate=ac.createGain();
-  const comp=compN=ac.createDynamicsCompressor();comp.threshold.value=-27;comp.knee.value=8;comp.ratio.value=3.8;comp.attack.value=.004;comp.release.value=.18;
-  const mk=mkN=ac.createGain();mk.gain.value=1.55;const lim=ac.createDynamicsCompressor();lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.08;
+  const comp=compN=ac.createDynamicsCompressor();comp.threshold.value=-27;comp.knee.value=12;comp.ratio.value=3.8;comp.attack.value=.008;comp.release.value=.24;
+  const mk=mkN=ac.createGain();mk.gain.value=1.55;const lim=ac.createDynamicsCompressor();lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.003;lim.release.value=.12;
+  /* AUDIO LIMPO (31/12): a voz dele e o video original se somavam direto no destino
+     da gravacao, sem teto: nos picos da transicao (duas vozes juntas) o mix estourava
+     e distorcia = a "zoada" que ele ouviu. Agora tudo passa por um barramento com
+     limitador suave antes de gravar, e o que ele ouve tambem tem teto. */
+  gMaster=ac.createGain();gMaster.gain.value=.95;
+  const limM=ac.createDynamicsCompressor();limM.threshold.value=-2.5;limM.knee.value=6;limM.ratio.value=12;limM.attack.value=.002;limM.release.value=.15;
+  gMaster.connect(limM);limM.connect(dest);
+  const limMon=ac.createDynamicsCompressor();limMon.threshold.value=-3;limMon.knee.value=6;limMon.ratio.value=12;limMon.attack.value=.002;limMon.release.value=.12;
+  gMon.connect(limMon);limMon.connect(ac.destination);
   anPre=ac.createAnalyser();anPre.fftSize=1024;pbuf=new Float32Array(1024);fbuf=new Uint8Array(anPre.frequencyBinCount);
   hp.connect(mud);mud.connect(pres);pres.connect(lp);lp.connect(hiss);hiss.connect(anPre);hiss.connect(dl);dl.connect(gate);gate.connect(comp);comp.connect(mk);mk.connect(lim);lim.connect(gMic);
   an=ac.createAnalyser();an.fftSize=512;abuf=new Uint8Array(512);
   anRef=ac.createAnalyser();anRef.fftSize=1024;rbuf=new Float32Array(1024);gMon.connect(anRef);
-  gMon.connect(ac.destination);gRecVid.connect(dest);gMic.connect(dest);gMic.connect(an);
+  gRecVid.connect(gMaster);gMic.connect(gMaster);gMic.connect(an);
   volumes()}
   if(ac.state==='suspended')ac.resume()}
 function edAudio(){audio();if(edSrc)return;edSrc=ac.createMediaElementSource(edVid);edEl=ac.createGain();edMon=ac.createGain();edGain=ac.createGain();edDest=ac.createMediaStreamDestination();edSrc.connect(edEl);edEl.connect(edMon);edMon.connect(ac.destination);edEl.connect(edGain);edGain.connect(edDest);vozSync()}
@@ -922,13 +931,15 @@ function useMES(){if(vMES||!ac)return;vMES=true;vSrc=ac.createMediaElementSource
 /* fade curtinho ao pausar/voltar o som do vídeo: cortar seco dava estalo/ruído na
    gravação bem na hora em que o Alex começa a comentar */
 function stopVA(){if(!vBS)return;const s=vBS,vg=vBG;vBS=null;vBG=null;
-  if(vg&&ac){vg.gain.cancelScheduledValues(ac.currentTime);vg.gain.setTargetAtTime(0,ac.currentTime,.008);
-    setTimeout(()=>{try{s.stop()}catch(e){}try{s.disconnect();vg.disconnect()}catch(e){}},45)}
+  if(vg&&ac){const t=ac.currentTime;try{vg.gain.cancelAndHoldAtTime(t);vg.gain.linearRampToValueAtTime(0,t+.04)}
+    catch(e){vg.gain.cancelScheduledValues(t);vg.gain.setTargetAtTime(0,t,.012)}
+    setTimeout(()=>{try{s.stop()}catch(e){}try{s.disconnect();vg.disconnect()}catch(e){}},80)}
   else{try{s.stop()}catch(e){}try{s.disconnect()}catch(e){}}}
 function startVA(){stopVA();if(!vBuf||!ac||vid.paused)return;const off=vid.currentTime;if(off>=vBuf.duration-.02)return;
   const s=ac.createBufferSource(),vg=ac.createGain();s.buffer=vBuf;vg.gain.value=0;
   s.connect(vg);vg.connect(gMon);vg.connect(gRecVid);s.start(0,off);
-  vg.gain.setTargetAtTime(1,ac.currentTime,.012);vBS=s;vBG=vg;vT0=ac.currentTime-off}
+  /* volta do video sobe em rampa (~80 ms), sem estalo sobre a voz dele */
+  vg.gain.setValueAtTime(0,ac.currentTime);vg.gain.linearRampToValueAtTime(1,ac.currentTime+.08);vBS=s;vBG=vg;vT0=ac.currentTime-off}
 async function loadVidAudio(f){const tok=++vTok;vBuf=null;stopVA();if(vMES){vid.muted=false;return}vid.muted=true;
   try{audio();const ab=await f.arrayBuffer();const b=await new Promise((res,rej)=>{const pr=ac.decodeAudioData(ab,res,rej);if(pr&&pr.then)pr.then(res,rej)});
     if(tok!==vTok)return;vBuf=b;if(!vid.paused)startVA()}
@@ -936,7 +947,12 @@ async function loadVidAudio(f){const tok=++vTok;vBuf=null;stopVA();if(vMES){vid.
 vid.addEventListener('playing',startVA);['pause','seeking','waiting','ended','emptied'].forEach(ev=>vid.addEventListener(ev,stopVA));
 vid.addEventListener('seeked',()=>{if(!vid.paused&&vid.readyState>=3)startVA()});
 /* corrige a sincronia som x imagem sem mexer no vídeo (mexer no vídeo é o que trava) */
-function vaSync(now){if(!vBS||vid.paused||now-vSync<1000)return;vSync=now;if(Math.abs((ac.currentTime-vT0)-vid.currentTime)>.15)startVA()}
+function vaSync(now){if(!vBS||vid.paused||now-vSync<1000)return;vSync=now;const drift=(ac.currentTime-vT0)-vid.currentTime;
+  /* reiniciar a fonte cortava o som no meio (dip/estalo periodico): agora a velocidade
+     corrige de leve (no maximo 2%, inaudivel) e so reinicia se a fuga for grande */
+  if(Math.abs(drift)>.4)startVA();
+  else if(vBS.playbackRate){const rate=Math.abs(drift)>.07?clamp(1-drift*.08,.98,1.02):1;
+    vBS.playbackRate.setTargetAtTime(rate,ac.currentTime,.4)}}
 let nf=1,gOpen=true,gHold=0;
 /* ducking reaproveita a detecção de voz do gate: duckF é a fração atual do volume do
    vídeo (1 = volume cheio ajustado nos sliders, menor = abaixado enquanto você fala) */
@@ -952,13 +968,32 @@ let duckOn=false,duckF=1,duckLast=0,refHold=0,refT=0;
    então só rearma depois de ~500 ms de silêncio dele — a próxima fala pausa de novo.
    Na volta automática ele já está calado há ~0,45 s, então vpKeepArmed mantém armado. */
 let vpArmed=true,vpTalkT0=0,vpSilT0=0,vpResume=false,vpKeepArmed=false;
-function duckApply(tc){if(!ac)return;const t=ac.currentTime;
-  gMon.gain.setTargetAtTime(monEff()/100*duckF,t,tc);gRecVid.gain.setTargetAtTime(S.recVidVol/100*duckF,t,tc)}
+/* TRANSICAO LIMPA (31/12, "zoada" do Alex): a deteccao leva ~150 ms de fala para
+   pausar/puxar; nesse intervalo o original continuava no mix da gravacao e saindo
+   pelo alto-falante, vazando atrasado no microfone e somando com a voz dele (com o
+   cancelamento de eco e a reducao de ruido reagindo as duas vozes = interferencia).
+   Agora, no primeiro sinal de fala gravando (modos que pausam/puxam), o original
+   sai do mix e do monitor numa rampa curta e suave; a pausa visual continua apos a
+   confirmacao. Fala curta/falsa: o original volta em rampa. Pausou: fica fora ate o
+   video retomar (botao na Figurinha, silencio no Remix/Dividida), e a volta sobe em
+   rampa, sem estalo nem eco sobre a voz dele. transF multiplica monitor e gravacao. */
+let transF=1,transState='idle',transSilT0=0;
+function vidGains(tc){if(!ac)return;const t=ac.currentTime;
+  gMon.gain.setTargetAtTime(monEff()/100*duckF*transF,t,tc);
+  gRecVid.gain.setTargetAtTime(S.recVidVol/100*duckF*transF,t,tc)}
+function duckApply(tc){vidGains(tc)}
+function transSet(f,tc){transF=f;vidGains(tc)}
+vid.addEventListener('pause',()=>{if(transState==='out')transState='paused'});
+vid.addEventListener('playing',()=>{if(transState==='paused'||transF<1){transState='in';transSet(1,.06);
+  setTimeout(()=>{if(transState==='in')transState='idle'},400)}});
+let lastGateTgt=null,lastHissTgt=null,hissExtraSm=0;
+function gateSet(v,tc){if(lastGateTgt!==null&&Math.abs(v-lastGateTgt)<.01)return;lastGateTgt=v;
+  gate.gain.setTargetAtTime(v,ac.currentTime,tc)}
 function gateTick(now){if(!anPre)return;const c0=nsCfg(),t=ac.currentTime;
   /* com a redução de ruído desligada o gate fica aberto, mas a detecção continua rodando
      com os limiares do nível Médio, para o ducking funcionar do mesmo jeito */
   const c=c0.gate?c0:{gate:2.4,min:.6,hold:380,floor:1};
-  if(!c0.gate&&!gOpen&&!(refHold>2)){gOpen=true;gate.gain.setTargetAtTime(1,t,.01)}
+  if(!c0.gate&&!gOpen&&!(refHold>2)){gOpen=true;gateSet(1,.01)}
   let sq=0,pk=0;const N=pbuf.length;
   if(anPre.getFloatTimeDomainData){anPre.getFloatTimeDomainData(pbuf);for(const v of pbuf){sq+=v*v*16384;const a=Math.abs(v)*128;if(a>pk)pk=a}}
   else{const u=new Uint8Array(N);anPre.getByteTimeDomainData(u);for(const v of u){const d=v-128;sq+=d*d;if(Math.abs(d)>pk)pk=Math.abs(d)}}
@@ -992,22 +1027,38 @@ function gateTick(now){if(!anPre)return;const c0=nsCfg(),t=ac.currentTime;
      faixa enquanto ele comenta com o vídeo pausado; fora disso volta ao nível do preset.
      O ganho de saída menor (mk) evita o compressor levantar o chiado junto. */
   if(hissF&&c0.gate){const extra=(solo&&talk)?clamp(hfRatio*22,0,7):0;
-    hissF.gain.setTargetAtTime((c.hiss||0)-extra,t,.05)}
-  if(talk||(gOpen&&r>effClose)){if(talk)gHold=now;if(!gOpen){gOpen=true;gate.gain.setTargetAtTime(1,t,.012)}}
+    /* suaviza a medida antes de mexer no EQ: reagir a cada quadro fazia o corte de
+       chiado "respirar" junto da voz (modulacao audivel = zoada) */
+    hissExtraSm+=(extra-hissExtraSm)*.15;
+    const ht=(c.hiss||0)-hissExtraSm;
+    if(lastHissTgt===null||Math.abs(ht-lastHissTgt)>.4){lastHissTgt=ht;hissF.gain.setTargetAtTime(ht,t,.12)}}
+  if(talk||(gOpen&&r>effClose)){if(talk)gHold=now;if(!gOpen){gOpen=true;gateSet(1,.012)}}
   else if((c0.gate||echoGuard)&&gOpen&&now-gHold>(echoGuard?170:(solo?220:(c.hold||380)))){gOpen=false;
     /* com o vídeo falando e você calado, o microfone fecha quase todo (3%): quem carrega o
        som do vídeo na gravação é a via limpa, não o vazamento do alto-falante */
-    gate.gain.setTargetAtTime(echoGuard?Math.min(c.floor,.03):(solo?Math.min(c.floor,.02):c.floor),t,echoGuard?.05:(solo?.06:.13))}
-  else if(gOpen&&c0.gate&&solo){gate.gain.setTargetAtTime(.4,t,.06)}
+    gateSet(echoGuard?Math.min(c.floor,.03):(solo?Math.min(c.floor,.02):c.floor),echoGuard?.05:(solo?.06:.13))}
+  /* entre palavras o fundo abaixa de leve e devagar (antes caia a 40% na hora e
+     voltava de golpe a cada palavra: bombeamento na cauda da voz) */
+  else if(gOpen&&c0.gate&&solo&&now-gHold>90){gateSet(.65,.09)}
   /* ducking: abaixa rápido e sem clique (~120 ms), espera 450 ms depois que você para
      (para não bombear entre uma palavra e outra) e volta suave (~450 ms) ao volume ajustado.
      O vazamento do vídeo no microfone não dispara a abaixada, porque o anti-eco acima já
      só deixa passar como fala o que estiver acima do vazamento esperado */
+  /* transicao limpa: primeiro sinal de fala (gravando, video rolando, modo que vai
+     pausar/puxar e deteccao armada) tira o original do mix/monitor na hora, em rampa */
+  const willPause=isRec()&&mediaType==='video'&&!vid.paused&&!vid.ended&&!warming&&
+    ((pullOn()&&remixArmed&&remixTarget===0&&!remixManual)||(!pullOn()&&S.voicePause!==false&&vpArmed));
+  if(talk&&willPause&&transState!=='out'){transState='out';transSilT0=0;transSet(0,.012)}
+  else if(transState==='out'&&!vid.paused){
+    if(talk)transSilT0=0;
+    else{if(!transSilT0)transSilT0=now;
+      /* fala curta/falsa e o video nao pausou: original volta em rampa suave */
+      if(now-transSilT0>220){transState='idle';transSet(1,.05)}}}
   if(typeof recTalkTick==='function')recTalkTick(now,talk);
   const duckTalk=talk;
   if(S.duck!==false&&duckTalk){duckLast=now;
     if(!duckOn){duckOn=true;duckF=DUCK[S.duckLvl]||DUCK.medio;duckApply(.04)}}
-  else if(duckOn&&(S.duck===false||now-duckLast>450)){duckOn=false;duckF=1;duckApply(.15)}
+  else if(duckOn&&(S.duck===false||(now-duckLast>450&&!(mediaType==='video'&&vid.paused)))){duckOn=false;duckF=1;duckApply(.15)}
   /* REMIX: falou ~150 ms seguidos -> camera puxa para a tela toda e o original
      pausa; calou ~0,45 s (e pelo menos ~0,9 s em tela cheia, para nao piscar em
      pausa entre palavras) -> volta ao cantinho e o original retoma. So vale para
@@ -1046,11 +1097,12 @@ function gateTick(now){if(!anPre)return;const c0=nsCfg(),t=ac.currentTime;
 function volumes(){if(!ac){vid.volume=monEff()/100;return}vid.volume=1;
   /* os sliders mandam no volume cheio; o ducking só multiplica por duckF por cima deles,
      então mexer no slider com o vídeo abaixado continua proporcional e volta exato ao soltar */
-  const t=ac.currentTime;gMon.gain.cancelScheduledValues(t);gRecVid.gain.cancelScheduledValues(t);
-  gMon.gain.setTargetAtTime(monEff()/100*duckF,t,.03);gRecVid.gain.setTargetAtTime(S.recVidVol/100*duckF,t,.03);
-  gMic.gain.value=S.micVol/100;
-  const c=nsCfg();hp.frequency.value=c.hp;
-  if(lpF){lpF.frequency.value=c.lp;presF.gain.value=c.pres;mudF.gain.value=c.mud;if(hissF)hissF.gain.value=c.hiss||0;compN.threshold.value=c.comp;compN.ratio.value=c.ratio;mkN.gain.value=c.mk}}
+  const t=ac.currentTime;vidGains(.03);
+  gMic.gain.setTargetAtTime(S.micVol/100,t,.03);
+  const c=nsCfg();hp.frequency.setTargetAtTime(c.hp,t,.03);
+  if(lpF){lpF.frequency.setTargetAtTime(c.lp,t,.03);presF.gain.setTargetAtTime(c.pres,t,.03);
+    mudF.gain.setTargetAtTime(c.mud,t,.03);if(hissF){hissF.gain.setTargetAtTime(c.hiss||0,t,.03);lastHissTgt=c.hiss||0;hissExtraSm=0}
+    compN.threshold.setTargetAtTime(c.comp,t,.03);compN.ratio.setTargetAtTime(c.ratio,t,.03);mkN.gain.setTargetAtTime(c.mk,t,.03)}}
 
 /* ---------- câmera ---------- */
 let stream,toastT;
@@ -1127,7 +1179,8 @@ vid.onloadedmetadata=()=>$('tDur').textContent=fmt(vid.duration);
 vid.onplay=vid.onpause=vid.onended=()=>$('play').textContent=vid.paused?'▶':'❚❚';
 let seeking=false;
 vid.ontimeupdate=()=>{$('tCur').textContent=fmt(vid.currentTime);if(!seeking&&vid.duration)$('seek').value=vid.currentTime/vid.duration*1000};
-const togglePlay=()=>{if(mediaType!=='video'||!vid.src)return;audio();vid.paused?vid.play():vid.pause()};
+const togglePlay=()=>{if(mediaType!=='video'||!vid.src)return;audio();
+  if(vid.paused)vid.play();else{if(isRec()){transState='paused';transSet(0,.015)}vid.pause()}};
 const jump=d=>{if(vid.duration)vid.currentTime=clamp(vid.currentTime+d,0,vid.duration)};
 $('play').onclick=togglePlay;$('back5').onclick=()=>jump(-5);$('fwd5').onclick=()=>jump(5);
 $('seek').oninput=e=>{seeking=true;if(vid.duration){vid.currentTime=e.target.value/1000*vid.duration;$('tCur').textContent=fmt(vid.currentTime)}};
@@ -1200,7 +1253,7 @@ $('remixQuick').onclick=()=>{if(!pullOn())return;const full=remixTarget===0;
      ~500 ms de silencio (gateTick), ai a proxima fala puxa outra vez */
   if(!full){remixArmed=false;remixKeepArmed=false}
   remixSet(full);
-  if(mediaType==='video'&&vid.src){if(full&&!vid.paused&&!vid.ended)vid.pause();
+  if(mediaType==='video'&&vid.src){if(full&&!vid.paused&&!vid.ended){transState='paused';transSet(0,.015);vid.pause()}
     else if(!full&&vid.paused&&!vid.ended)vid.play().catch(()=>{})}
   status(figOn()?(full?'Você na tela toda, vídeo de trás pausado. Só volta quando você apertar ▶ Voltar e continuar o vídeo.':'Figurinha de novo: vídeo de trás continuando de onde pausou.')
                 :(full?'Remix manual: você na tela toda, vídeo pausado. Toque em Cantinho para voltar.':'Remix manual: você no cantinho, vídeo rolando. Toque em Tela cheia para puxar de novo.'))};$('modeFig').onclick=()=>{setRosto(false);if(!pullOn()){remixManual=false;remixResume=false;remixOpening=false;remixP=0;remixSet(false)}setLayout('fig')};$('modeFull').onclick=()=>{S.dest=false;S.layout==='full'?(sync(),save()):setLayout('full')};
@@ -1311,7 +1364,7 @@ function startRec(){audio();if(!window.MediaRecorder){status('Este navegador nã
     partialClear(recSession);recSession='';showCleanBar(t);
     status('Gravação pronta! Toque em ✨ Salvar limpo: tiro os silêncios e o erro marcado de uma vez.');
     if(S.autoSil&&S.mode==='fone'&&t.lv){openEditor(t).then(()=>removeSil(true))}};
-  restart();txtGone=false;remixManual=false;remixResume=false;remixArmed=true;remixTalkT0=0;remixSilT0=0;remixOpening=pullOn()&&mediaType==='video'&&vid.paused&&!vid.ended;if(pullOn()&&!remixOpening){remixP=0;remixSet(false)}$('verBadge').hidden=true;$('cleanBar').hidden=true;awake(true);rec.start(1000);recT0=Date.now();
+  restart();transState='idle';transF=1;vidGains(.03);txtGone=false;remixManual=false;remixResume=false;remixArmed=true;remixTalkT0=0;remixSilT0=0;remixOpening=pullOn()&&mediaType==='video'&&vid.paused&&!vid.ended;if(pullOn()&&!remixOpening){remixP=0;remixSet(false)}$('verBadge').hidden=true;$('cleanBar').hidden=true;awake(true);rec.start(1000);recT0=Date.now();
   /* o gravador MP4 (iPhone/Chrome) nem sempre entrega os pedacos do timeslice
      sozinho: pedir a cada 1 s e o que faz a protecao/recuperacao guardar de
      verdade enquanto grava (auditoria 25/12/2026, teste sintetico) */
@@ -1319,7 +1372,7 @@ function startRec(){audio();if(!window.MediaRecorder){status('Este navegador nã
   $('recBadge').hidden=false;$('recTools').hidden=false;$('markBtn').textContent='⚠ Marcar erro';$('talkBadge').textContent='Você falando: 0%';
   $('recBtn').classList.add('on');$('recLabel').textContent='Parar';
   recIv=setInterval(()=>$('recTime').textContent=fmt((Date.now()-recT0)/1000).padStart(5,'0'),250)}
-function stopRec(){vpResume=false;remixManual=false;remixResume=false;remixOpening=false;remixSet(false);$('verBadge').hidden=false;clearInterval(recDataIv);if(rec&&rec.state!=='inactive')rec.stop();clearInterval(recIv);awake(false);$('fmt').disabled=$('res').disabled=false;
+function stopRec(){transState='idle';transF=1;duckOn=false;duckF=1;vidGains(.05);vpResume=false;remixManual=false;remixResume=false;remixOpening=false;remixSet(false);$('verBadge').hidden=false;clearInterval(recDataIv);if(rec&&rec.state!=='inactive')rec.stop();clearInterval(recIv);awake(false);$('fmt').disabled=$('res').disabled=false;
   $('recBadge').hidden=true;$('recTools').hidden=true;$('recBtn').classList.remove('on');$('recLabel').textContent='Gravar';$('recTime').textContent='00:00'}
 /* ---------- gravações guardadas no aparelho ---------- */
 let dbP=null;const DB=()=>dbP||(dbP=new Promise((res,rej)=>{try{const q=indexedDB.open('reactcam',2);
