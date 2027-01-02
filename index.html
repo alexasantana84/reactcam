@@ -259,7 +259,7 @@ input[type=text]{width:100%;background:var(--field);color:var(--fg);border:1px s
       <div id="tele" class="tele" hidden><div id="teleTxt"></div></div>
       <div id="recTools" class="recTools" hidden><button id="markBtn">⚠ Marcar erro</button><span id="talkBadge" class="talkBadge">Você falando: 0%</span></div>
       <div id="recBadge" class="rec" hidden><i></i><span id="recTime">00:00</span></div>
-      <div id="verBadge" class="verBadge">v31/12 · áudio limpo</div>
+      <div id="verBadge" class="verBadge">v02/01 · marca só no final</div>
       <div id="remixBadge" class="remixBadge" hidden>Remix: cantinho</div>
       <div id="toast" class="toast"></div>
       <button id="pipQuick" class="pipq" hidden>▣ Esconder janela</button>
@@ -307,11 +307,11 @@ input[type=text]{width:100%;background:var(--field);color:var(--fg);border:1px s
         <div class="row"><p class="hint grow">Arraste o texto na prévia para mudar de lugar. Pinça em cima dele muda o tamanho.</p><button id="lCenter">Centralizar</button></div>
         <p class="label">Marca d'água</p>
         <label class="check"><input id="wmOn" type="checkbox"> Mostrar minha foto, nome e @ no vídeo</label>
-        <label class="check"><input id="wmTimed" type="checkbox"> Quando só eu falo, no meio e no final (não o vídeo todo)</label>
+        <label class="check"><input id="wmTimed" type="checkbox"> Só no final do vídeo (fora da tela de início, do começo e do meio)</label>
         <label class="ctl">Tamanho da marca<span id="wmSizeV" class="val">100%</span><input id="wmSize" type="range" min="40" max="200" step="5"></label>
         <div class="row"><button id="wmReset">Voltar a marca para o lugar automático</button></div>
-        <p class="hint">Ela fica mais baixa, à esquerda e logo acima da faixa da legenda, fora do topo e da coluna de botões do Instagram. Quer em outro lugar? Arraste na prévia.</p>
-        <p class="hint">Ela fica em destaque onde você aparece — você embaixo, ela embaixo; você em cima, ela em cima. Quer em outro lugar? <b>Arraste a marca na prévia</b> e use a <b>pinça em cima dela</b> para aumentar ou diminuir. Toque duas vezes nela para voltar a seguir você sozinha. Gravando, ela entra <b>quando só você está falando</b> (vídeo pausado, sua abertura e seu fechamento) e por uns segundos <b>no meio</b> e <b>no final</b> do vídeo original, entrando e saindo suave; na prévia ela fica visível para você posicionar.</p>
+        <p class="hint">Ela não aparece na tela de início nem na prévia. Gravando, entra só nos segundos finais do vídeo original e fica no seu fechamento, abaixo do queixo (faixa do peito), à esquerda e logo acima da faixa da legenda do Instagram — sem cobrir seu rosto.</p>
+        <p class="hint">Posição automática no padrão de mercado (lower-third): você em cima na tela dividida, ela entra logo <b>abaixo da divisão, abaixo do seu queixo</b>; você em tela cheia ou embaixo, ela fica <b>embaixo à esquerda, na faixa do peito</b>, acima da legenda e fora da coluna de botões do Instagram; no Remix/Figurinha, no <b>lado vazio oposto</b> ao seu cantinho. Nunca sobre o rosto. Com foto ou sem vídeo ela não entra, porque não há final do vídeo original para marcar.</p>
       </div>
 
       <div class="pane" data-pane="tela" hidden>
@@ -573,6 +573,11 @@ if(!S.nsV3){S.nsV3=1;if(S.ns==='desligada'||S.ns==='leve')S.ns='media';save()}
 /* marca d'água mais baixa (22/12/2026): volta uma vez ao lugar automático novo,
    à esquerda e fora do topo/botões do Instagram; depois é só arrastar se quiser */
 if(!S.wmLowV1){S.wmLowV1=1;S.wmX=S.wmY=null;save()}
+/* marca so no final (02/01/2027, pedido do Alex): fora da tela de inicio/comeco/meio,
+   entra so nos segundos finais e no fechamento, no lugar automatico abaixo do queixo.
+   Migracao unica: limpa posicao manual antiga (podia estar sobre o rosto) e religa o
+   modo temporizado; depois e so desligar na aba Texto se quiser o video todo. */
+if(!S.wmEndV1){S.wmEndV1=1;S.wmX=S.wmY=null;S.wmTimed=true;save()}
 /* padrao do Alex (auditoria 25/12/2026): ele em cima, video embaixo, zoom da
    camera em 85%. Migracao unica; depois e so trocar/ajustar que fica salvo. */
 if(!S.padraoAlexV1){S.padraoAlexV1=1;S.swap=true;S.cZoom=85;save()}
@@ -742,25 +747,26 @@ function drawRemix(now){
 /* ---------- marca d'água do Alex: foto redonda com anel + nome + @ (estilo Instagram) ---------- */
 const wmImg=new Image();wmImg.src='data:image/jpeg;base64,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';
 let wmBox=null,wmWin='',wmWinT0=0,wmSoloT0=0;
-/* MARCA QUANDO SO O ALEX FALA + MEIO + FINAL: gravando, ela entra sempre que so ele
-   esta falando (video original pausado/terminado: abertura, pausas para comentar e
-   fechamento, inclusive com ele em tela cheia) e por alguns segundos no meio e nos
-   segundos finais do video original, com entrada/saida suave. Fora da gravacao
-   (previa) fica visivel para arrastar/pincar. Sem video (foto/sem midia) quem fala
-   e so ele, entao fica visivel. */
-function wmAlpha(){if(S.wmTimed===false||typeof isRec==='undefined'||!isRec()){wmWin='';wmSoloT0=0;return 1}
-  const solo=mediaType!=='video'||vid.paused||vid.ended;
-  if(solo){wmWin='';const now=performance.now();if(!wmSoloT0)wmSoloT0=now;
+/* MARCA SO NO FINAL (02/01/2027, pedido do Alex): fora da tela de inicio e da
+   previa, fora do comeco e do meio da gravacao (inclusive pausas para comentar).
+   Gravando com video, ela entra suave so nos segundos finais do video original
+   e fica ate o fim, incluindo o fechamento com ele falando depois que o video
+   termina. Sem video (foto/sem midia) nao ha final do original, entao nao entra.
+   Se ele desligar o modo temporizado na aba Texto, volta a ficar o video todo
+   gravado (mas continua fora da tela de inicio/previa). */
+function wmAlpha(){if(typeof isRec==='undefined'||!isRec()){wmWin='';wmSoloT0=0;return 0}
+  if(S.wmTimed===false){wmWin='';wmSoloT0=0;return 1}
+  if(mediaType!=='video'){wmWin='';wmSoloT0=0;return 0}
+  const now=performance.now();
+  if(vid.ended){wmWin='fim';if(!wmSoloT0)wmSoloT0=now;
     return clamp((now-wmSoloT0)/400,0,1)}
   wmSoloT0=0;
   const dur=isFinite(vid.duration)?vid.duration:0;
-  const show=dur?clamp(dur*.09,2.5,4.5):3;let key='';
-  if(dur>0){const t=vid.currentTime,mid=dur/2-show/2;
-    if(t>=dur-show)key='fim';else if(t>=mid&&t<mid+show+1)key='meio'}
-  if(!key){wmWin='';return 0}
-  const now=performance.now();if(wmWin!==key){wmWin=key;wmWinT0=now}
-  const age=(now-wmWinT0)/1000;if(age>show)return 0;
-  return clamp(Math.min(age/.4,(show-age)/.4),0,1)}
+  if(!dur){wmWin='';return 0}
+  const show=clamp(dur*.09,2.5,4.5);
+  if(vid.currentTime<dur-show){wmWin='';return 0}
+  if(wmWin!=='fim'){wmWin='fim';wmWinT0=now}
+  return clamp((now-wmWinT0)/400,0,1)}
 function drawWatermark(c){if(!S.wm){wmBox=null;return}const alpha=wmAlpha();if(alpha<=0){wmBox=null;return}const k=Math.min(W,H)/1080*(S.wmSize||100)/100;
   const av=118*k,pad=20*k,gap=22*k,name='Alex Santana',handle='@alexsantana_oficial';
   c.save();c.globalAlpha*=alpha;c.textAlign='left';c.textBaseline='middle';
@@ -1224,8 +1230,8 @@ $('lReplay').onclick=()=>{S.L.on=true;restart();sync();save()};
 $('lCenter').onclick=()=>{S.L.x=.5;S.L.y=.13;save()};
 $('mirror').onchange=e=>{S.mirror=e.target.checked;save()};
 $('wmOn').onchange=e=>{S.wm=e.target.checked;save()};
-$('wmTimed').onchange=e=>{S.wmTimed=e.target.checked;save();status(S.wmTimed?'Marca quando só você fala, no meio e no final.':'Marca o vídeo todo.')};
-$('wmReset').onclick=()=>{S.wmX=S.wmY=null;save();status('Marca de volta ao lugar automático, seguindo você.')};
+$('wmTimed').onchange=e=>{S.wmTimed=e.target.checked;save();status(S.wmTimed?'Marca só no final do vídeo, abaixo do queixo.':'Marca o vídeo todo gravado (fora da tela de início).')};
+$('wmReset').onclick=()=>{S.wmX=S.wmY=null;save();status('Marca de volta ao lugar automático, abaixo do queixo e só no final.')};
 const setLayout=l=>{if(S.layout===l)return;
   /* trocar de modo no meio: sair de um modo que puxa desfaz a tela toda; se a voz
      tinha pausado o original e esta gravando, ele retoma no modo novo. Entrar na
@@ -1341,7 +1347,7 @@ cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)){cv.style.cursor=
   else if(pts.size===2&&pinch0){const[a,b]=[...pts.values()];zSet(z0*Math.hypot(a.x-b.x,a.y-b.y)/pinch0)}});
 const up=e=>{if(e.type==='pointerup'&&tgt==='w'&&wmDown&&pts.size===1){const p=pos(e),now=performance.now();
     if(now-wmDown.t<250&&Math.hypot(p.x-wmDown.x,p.y-wmDown.y)<14){
-      if(now-wmTapT<450){S.wmX=S.wmY=null;wmTapT=0;status('Marca de volta ao lugar automático, seguindo você.')}else wmTapT=now}}
+      if(now-wmTapT<450){S.wmX=S.wmY=null;wmTapT=0;status('Marca de volta ao lugar automático, abaixo do queixo e só no final.')}else wmTapT=now}}
   wmDown=null;pts.delete(e.pointerId);if(pts.size<2)pinch0=0;if(!pts.size)save()};
 cv.addEventListener('gesturestart',e=>e.preventDefault());
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
